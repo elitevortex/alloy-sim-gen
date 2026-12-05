@@ -67,6 +67,10 @@ MUJOCO_GL=glfw ../.venv/bin/python eval_breaks.py base 20  # held-out breaks, se
 MUJOCO_GL=glfw ../.venv/bin/python eval_breaks.py ckpt 20
 ```
 
+## Driver: the same game on a self-driving car
+
+`driver/` runs the method on a second domain. A pretrained DQN driving policy (`manuelFabiano/highway-fast-v0` on Hugging Face) drives live in highway-env. Gremlins drop cones, brake-check or cut in. Guardians take the wheel. Play produced 10 breaks and 1 rescue, and all 10 breaks crash again when replayed with no human. See `driver/README.md`.
+
 ## Antioch
 
 `antioch-arena/sim/gremlin.py` runs the same game loop in Isaac Sim on Antioch cloud GPUs. It has an SO-101 arm, live attacks over a TCP tunnel, and episode results streamed to the page in `antioch-arena/web/`. To run it, copy the scenario into the project's `sim/`, declare a client-to-service port `teleop` (56321) on the `sim` service in `antioch.yaml`, run it with `--stream`, forward the port with `antioch service ports sim --bind sim.teleop=127.0.0.1:56321 --serve`, and start `web/server.py` (port 8787). That version proves the protocol works there. The learned policy and the fine-tune run in MuJoCo, because the pretrained ACT policy targets the ALOHA sim.

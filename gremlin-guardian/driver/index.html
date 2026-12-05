@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gremlin & Guardian: Driver</title>
+<style>
+  :root { --bg:#15130f; --ink:#f1ece2; --dim:#8d867a; --hot:#ff5a2a; --ok:#3fbf6f; --blue:#4aa3ff; --line:#2a2620; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--ink); font:15px/1.4 ui-monospace,Menlo,monospace; height:100vh; user-select:none; display:grid; grid-template-columns:1fr 340px; overflow:hidden; }
+  main { position:relative; min-width:0; }
+  canvas { display:block; width:100%; height:100%; }
+  #hud { position:absolute; left:18px; right:18px; top:16px; display:flex; flex-direction:column; gap:10px; pointer-events:none; }
+  header { display:flex; justify-content:space-between; align-items:baseline; text-shadow:0 1px 8px #0008; }
+  h1 { font-size:26px; letter-spacing:-.02em; } h1 .g { color:var(--hot); } h1 .d { color:var(--blue); }
+  #meta { color:#e8e2d6; font-size:13px; }
+  #time { height:4px; background:#0006; border-radius:2px; overflow:hidden; } #time i { display:block; height:100%; background:var(--ink); width:0; }
+  #mode { align-self:center; padding:6px 14px; border-radius:99px; font-weight:800; font-size:13px; background:var(--ink); color:var(--bg); }
+  main.guardian #mode { background:var(--blue); }
+  #dash { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); display:flex; gap:22px; align-items:flex-end; background:#15130fcc; padding:10px 18px; border-radius:10px; pointer-events:none; }
+  #dash div { font-size:11px; color:var(--dim); text-align:center; }
+  #dash b { display:block; font-size:24px; color:var(--ink); font-variant-numeric:tabular-nums; }
+  #banner { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:44px; font-weight:900; text-align:center; opacity:0; pointer-events:none; transition:opacity .25s; text-shadow:0 2px 24px #000; padding:0 40px; }
+  #banner.show { opacity:1; }
+  #flash { position:absolute; inset:0; background:var(--hot); opacity:0; pointer-events:none; transition:opacity .5s; }
+  #help { position:absolute; left:18px; bottom:22px; color:#e8e2d6; font-size:12px; pointer-events:none; text-shadow:0 1px 6px #000; max-width:300px; }
+  aside { border-left:1px solid var(--line); padding:18px; display:flex; flex-direction:column; gap:12px; min-height:0; }
+  .label { color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.08em; margin-bottom:6px; }
+  .role { background:#1a1713; border-radius:8px; padding:12px; font-size:13px; display:flex; flex-direction:column; gap:8px; }
+  .role b { font-size:15px; }
+  .role.g b { color:var(--hot); } .role.d b { color:var(--blue); }
+  .row { display:flex; gap:6px; }
+  kbd { background:#2a2620; padding:1px 5px; border-radius:3px; font-size:11px; }
+  button { width:100%; padding:10px; border-radius:6px; border:0; font:inherit; font-size:13px; font-weight:800; cursor:pointer; background:var(--blue); color:#000; }
+  button.gr { background:var(--hot); }
+  button.back { background:var(--ink); }
+  input { width:100%; background:#1d1a16; border:1px solid var(--line); color:var(--ink); padding:9px; font:inherit; border-radius:4px; }
+  #stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12px; color:var(--dim); }
+  #stats b { display:block; font-size:20px; color:var(--ink); }
+  #feed { flex:1; overflow:auto; display:flex; flex-direction:column; gap:5px; font-size:12px; min-height:0; }
+  #feed div { padding:6px 8px; background:#1a1713; border-radius:4px; }
+  .win { color:var(--ok); } .fail { color:var(--hot); } .rescue { color:var(--blue); }
+</style>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<main id="stage">
+  <div id="hud">
+    <header><h1><span class="g">Gremlin</span> &amp; <span class="d">Guardian</span>: Driver</h1><div id="meta">connecting...</div></header>
+    <div id="time"><i></i></div>
+    <div id="mode">POLICY DRIVING</div>
+  </div>
+  <div id="flash"></div>
+  <div id="banner"></div>
+  <div id="dash"><div><b id="kmh">0</b>km/h</div><div><b id="act">IDLE</b>last decision</div></div>
+  <div id="help">click the road ahead to drop a cone</div>
+</main>
+<aside>
+  <div><div class="label">Your name</div><input id="name" value="player" maxlength="20"></div>
+  <div class="role g"><b>Gremlin: break it</b>
+    <span>A learned driving policy has the wheel. It trained on clean traffic only. Make the world change.</span>
+    <div class="row"><button class="gr" id="brake">Brake check (B)</button><button class="gr" id="cutin">Cut in (C)</button></div>
+    <span style="color:var(--dim)">Or click the road ahead to drop a cone.</span>
+  </div>
+  <div class="role d"><b>Guardian: rescue it</b>
+    <span>Take the wheel before it crashes. <kbd>A</kbd>/<kbd>D</kbd> or arrows change lane, <kbd>W</kbd>/<kbd>S</kbd> speed up or slow down. Your choices become recovery demos.</span>
+    <button id="take">Take the wheel (T)</button>
+  </div>
+  <div id="stats"></div>
+  <div class="label">What happened</div>
+  <div id="feed"></div>
+  <div style="color:var(--dim);font-size:11px" id="foot">Policy: pretrained SB3 DQN from Hugging Face (manuelFabiano/highway-fast-v0, 460k steps on clean highway-env traffic, no gremlins, no recovery data). It picks a meta-action (lane left, lane right, faster, slower, hold) once a second. Physics: highway-env kinematic bicycle model, drawn here from the sim's own poses. Breaks save as replayable test cases; rescues as recovery demos.</div>
+</aside>
+<script type="module">
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const $ = (id) => document.getElementById(id);
+const stage = $("stage");
+const LANE_W = 4, LANES = 3, ROAD_W = LANES * LANE_W + 3.5, CENTER = (LANES - 1) * LANE_W / 2;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const SKY = 0xbfcad3;
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 120, 420);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.35;
+const camera = new THREE.PerspectiveCamera(55, 1, 0.5, 900);
+
+scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x4a5a3a, 0.9));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.4);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.radius = 5;
+Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 40, bottom: -40, near: 1, far: 200 });
+scene.add(sun, sun.target);
+
+// ---- road: world-fixed markings, mesh recentred on the ego in whole tiles so nothing swims ----
+const TILE = 12;
+function roadTexture() {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 512;
+  const g = c.getContext("2d");
+  g.fillStyle = "#3a3b3d"; g.fillRect(0, 0, 256, 512);
+  for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? 255 : 0},${Math.random() < .5 ? 255 : 0},255,0.035)`; g.fillRect(Math.random() * 256, Math.random() * 512, 2, 2); }
+  const py = (simY) => (simY + LANE_W / 2 + 1.75) / ROAD_W * 512; // canvas v follows sim y
+  g.fillStyle = "#eeeae0";
+  for (const y of [-LANE_W / 2, (LANES - 0.5) * LANE_W]) g.fillRect(0, py(y) - 3, 256, 6);
+  for (let l = 1; l < LANES; l++) g.fillRect(0, py(l * LANE_W - LANE_W / 2) - 3, 110, 6);
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const ROAD_LEN = TILE * 70;
+const roadTex = roadTexture(); roadTex.repeat.set(ROAD_LEN / TILE, 1);
+const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_LEN, ROAD_W), new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.92 }));
+road.rotation.x = -Math.PI / 2; road.rotation.z = 0; road.receiveShadow = true;
+road.position.set(0, 0.01, CENTER); scene.add(road);
+const grass = new THREE.Mesh(new THREE.PlaneGeometry(2000, 600), new THREE.MeshStandardMaterial({ color: 0x6d7f4e, roughness: 1 }));
+grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true; scene.add(grass);
+const shoulderMat = new THREE.MeshStandardMaterial({ color: 0x8c877c, roughness: 1 });
+const shoulders = [-1, 1].map((s) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_LEN, 2.5), shoulderMat); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.005, CENTER + s * (ROAD_W / 2 + 1.25)); m.receiveShadow = true; scene.add(m); return m; });
+
+// guard rails and trees, instanced and recycled on a fixed world grid
+const POST_GAP = 4, TREE_GAP = 18, SPAN = 420;
+const postMat = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, metalness: 0.6, roughness: 0.4 });
+const rails = [-1, 1].map((s) => { const m = new THREE.Mesh(new THREE.BoxGeometry(SPAN, 0.32, 0.08), postMat); m.position.set(0, 0.62, CENTER + s * (ROAD_W / 2 + 2.6)); m.castShadow = true; scene.add(m); return m; });
+const nPosts = SPAN / POST_GAP;
+const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.8, 0.12), postMat, nPosts * 2); posts.castShadow = true; scene.add(posts);
+const nTrees = Math.ceil(SPAN / TREE_GAP) * 4;
+const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.25, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0x5b4636, roughness: 1 }), nTrees);
+const crowns = new THREE.InstancedMesh(new THREE.ConeGeometry(2.0, 5.5, 7), new THREE.MeshStandardMaterial({ color: 0x3f5a35, roughness: 0.9, flatShading: true }), nTrees);
+trunks.castShadow = crowns.castShadow = true; trunks.frustumCulled = crowns.frustumCulled = posts.frustumCulled = false; scene.add(trunks, crowns);
+const hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3();
+function placeScenery(x) {
+  const x0 = Math.floor((x - 120) / POST_GAP) * POST_GAP;
+  for (let i = 0; i < nPosts; i++) for (const [j, s] of [[0, -1], [1, 1]].entries()) {
+    M.makeTranslation(x0 + i * POST_GAP, 0.4, CENTER + s[1] * (ROAD_W / 2 + 2.6)); posts.setMatrixAt(i * 2 + j, M);
+  }
+  posts.instanceMatrix.needsUpdate = true;
+  rails.forEach((r) => r.position.x = x0 + SPAN / 2);
+  const t0 = Math.floor((x - 120) / TREE_GAP);
+  let k = 0;
+  for (let i = 0; i < nTrees / 4; i++) for (let j = 0; j < 4; j++) {
+    const cell = t0 + i, h = hash(cell * 4 + j), side = j < 2 ? -1 : 1;
+    const off = ROAD_W / 2 + 7 + (j % 2) * 9 + h * 14, sc = 0.7 + hash(cell * 7 + j) * 0.8;
+    P.set(cell * TREE_GAP + h * TREE_GAP, 1.1 * sc, CENTER + side * off); S.set(sc, sc, sc);
+    trunks.setMatrixAt(k, M.compose(P, Q, S));
+    P.y = (2.2 + 2.4) * sc; crowns.setMatrixAt(k, M.compose(P, Q, S)); k++;
+  }
+  trunks.instanceMatrix.needsUpdate = crowns.instanceMatrix.needsUpdate = true;
+}
+
+// ---- cars ----
+const glass = new THREE.MeshStandardMaterial({ color: 0x1b2127, metalness: 0.6, roughness: 0.15 });
+const tyre = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 });
+const light = new THREE.MeshBasicMaterial({ color: 0xff3020 });
+const head = new THREE.MeshBasicMaterial({ color: 0xfff6dd });
+const paint = (c) => new THREE.MeshStandardMaterial({ color: c, metalness: 0.35, roughness: 0.38 });
+const PAL = [0xd9d6cf, 0x5f6670, 0x2d3a4a, 0x8a8f96, 0x6b2c2c, 0xb8a888, 0x33473a].map(paint);
+const EGO = paint(0x4aa3ff), GREM = paint(0xff5a2a);
+const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.28, 16); wheelGeo.rotateX(Math.PI / 2);
+function makeCar(mat) {
+  const car = new THREE.Group(), body = new THREE.Group(); car.add(body);
+  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; body.add(o); return o; };
+  add(new THREE.BoxGeometry(4.6, 0.62, 1.86), mat, 0, 0.62, 0);
+  add(new THREE.BoxGeometry(2.3, 0.56, 1.62), glass, -0.25, 1.21, 0);
+  add(new THREE.BoxGeometry(2.0, 0.06, 1.5), mat, -0.3, 1.5, 0);
+  add(new THREE.BoxGeometry(0.05, 0.16, 0.42), light, -2.31, 0.72, 0.62); add(new THREE.BoxGeometry(0.05, 0.16, 0.42), light, -2.31, 0.72, -0.62);
+  add(new THREE.BoxGeometry(0.05, 0.14, 0.38), head, 2.31, 0.7, 0.62); add(new THREE.BoxGeometry(0.05, 0.14, 0.38), head, 2.31, 0.7, -0.62);
+  for (const [x, z] of [[1.45, 0.86], [1.45, -0.86], [-1.45, 0.86], [-1.45, -0.86]]) add(wheelGeo, tyre, x, 0.36, z);
+  car.userData.body = body; scene.add(car); return car;
+}
+const cars = new Map();
+function carFor(id, role) {
+  let c = cars.get(id);
+  if (c && c.userData.role !== role) { scene.remove(c); c = null; }
+  if (!c) { c = makeCar(role === 0 ? EGO : role === 2 ? GREM : PAL[id % PAL.length]); c.userData.role = role; cars.set(id, c); }
+  return c;
+}
+const coneGeo = new THREE.ConeGeometry(0.32, 0.8, 16), coneMat = new THREE.MeshStandardMaterial({ color: 0xff6a1a, roughness: 0.5 });
+const stripeGeo = new THREE.CylinderGeometry(0.2, 0.24, 0.12, 16), stripeMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f0 });
+const cones = [];
+function coneAt(i) {
+  while (cones.length <= i) { const g = new THREE.Group(); const c = new THREE.Mesh(coneGeo, coneMat); c.position.y = 0.4; c.castShadow = true; const s = new THREE.Mesh(stripeGeo, stripeMat); s.position.y = 0.45; const b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.05, 0.7), coneMat); b.position.y = 0.025; g.add(c, s, b); scene.add(g); cones.push(g); }
+  return cones[i];
+}
+const marker = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.85, 32), new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.85 }));
+marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
+
+function resize() { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+
+// ---- snapshot interpolation: render 80 ms behind the newest frame ----
+const snaps = [];
+const DELAY = 80;
+let egoPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camInit = false, shake = 0;
+function poseAt(t) {
+  while (snaps.length > 2 && snaps[1].t <= t) snaps.shift();
+  const a = snaps[0], b = snaps[1] || a, k = b.t > a.t ? THREE.MathUtils.clamp((t - a.t) / (b.t - a.t), 0, 1) : 0;
+  const prev = new Map(a.m.cars.map((c) => [c[0], c]));
+  return { k, a, b, prev };
+}
+function render() {
+  if (snaps.length) {
+    const { k, b, prev } = poseAt(performance.now() - DELAY);
+    const seen = new Set();
+    for (const c of b.m.cars) {
+      const p = prev.get(c[0]) || c, car = carFor(c[0], c[4]);
+      const x = p[1] + (c[1] - p[1]) * k, y = p[2] + (c[2] - p[2]) * k, h = p[3] + (c[3] - p[3]) * k;
+      car.position.set(x, 0, y); car.rotation.y = -h;
+      car.userData.body.rotation.z = c[5] ? 0.12 : 0; car.userData.body.rotation.x = c[5] ? 0.08 : 0;
+      seen.add(c[0]);
+      if (c[4] === 0) egoPos.set(x, 0, y);
+    }
+    for (const [id, car] of cars) if (!seen.has(id)) { scene.remove(car); cars.delete(id); }
+    b.m.cones.forEach((c, i) => { const g = coneAt(i); g.visible = true; g.position.set(c[0], 0, c[1]); });
+    for (let i = b.m.cones.length; i < cones.length; i++) cones[i].visible = false;
+  }
+  const want = new THREE.Vector3(egoPos.x - 13, 5.2, egoPos.z * 0.6 + CENTER * 0.4);
+  const look = new THREE.Vector3(egoPos.x + 18, 0.8, egoPos.z * 0.8 + CENTER * 0.2);
+  if (!camInit || Math.abs(camera.position.x - want.x) > 60) { camera.position.copy(want); camLook.copy(look); camInit = true; }
+  camera.position.x = want.x; camera.position.y += (want.y - camera.position.y) * 0.1; camera.position.z += (want.z - camera.position.z) * 0.08;
+  camLook.x = look.x; camLook.y = look.y; camLook.z += (look.z - camLook.z) * 0.1;
+  shake *= 0.9; camera.position.y += (Math.random() - 0.5) * shake; camera.position.z += (Math.random() - 0.5) * shake;
+  camera.lookAt(camLook);
+  const sx = Math.floor(egoPos.x / TILE) * TILE;
+  road.position.x = sx + ROAD_LEN / 2 - 200; shoulders.forEach((s) => s.position.x = road.position.x);
+  grass.position.set(sx + 400, 0, CENTER);
+  sun.position.set(egoPos.x - 30, 70, CENTER - 45); sun.target.position.set(egoPos.x + 25, 0, CENTER);
+  if (Math.abs(sx - (placeScenery.last ?? -1e9)) >= TILE) { placeScenery(sx); placeScenery.last = sx; }
+  renderer.render(scene, camera);
+}
+renderer.setAnimationLoop(render);
+
+// ---- input ----
+const ws = new WebSocket(`ws://${location.host}/ws`);
+const send = (o) => ws.readyState === 1 && ws.send(JSON.stringify({ player: $("name").value || "player", ...o }));
+let mode = "POLICY";
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+function roadPoint(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  if (!ray.ray.intersectPlane(ground, hit)) return null;
+  return hit.z > -LANE_W / 2 && hit.z < (LANES - 0.5) * LANE_W && hit.x > egoPos.x + 8 ? hit : null;
+}
+const el = renderer.domElement;
+el.addEventListener("pointermove", (e) => { const p = mode === "POLICY" && roadPoint(e); marker.visible = !!p; if (p) marker.position.set(p.x, 0.04, p.z); el.style.cursor = p ? "crosshair" : ""; });
+el.addEventListener("pointerdown", (e) => { if (e.button !== 0 || mode !== "POLICY") return; const p = roadPoint(e); if (p) send({ type: "attack", attack: "cone", x: p.x, y: p.z }); });
+$("brake").onclick = () => send({ type: "attack", attack: "brake" });
+$("cutin").onclick = () => send({ type: "attack", attack: "cutin" });
+$("take").onclick = () => send({ type: mode === "GUARDIAN" ? "handback" : "takeover" });
+const STEER = { a: "LANE_LEFT", arrowleft: "LANE_LEFT", d: "LANE_RIGHT", arrowright: "LANE_RIGHT", w: "FASTER", arrowup: "FASTER", s: "SLOWER", arrowdown: "SLOWER" };
+addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (k === "t") send({ type: "takeover" });
+  if (k === "h") send({ type: "handback" });
+  if (k === "b") send({ type: "attack", attack: "brake" });
+  if (k === "c") send({ type: "attack", attack: "cutin" });
+  if (STEER[k]) { e.preventDefault(); if (mode !== "GUARDIAN") send({ type: "takeover" }); send({ type: "steer", action: STEER[k] }); }
+});
+
+function feed(text, cls = "") {
+  const d = document.createElement("div"); d.className = cls; d.textContent = text; $("feed").prepend(d);
+  while ($("feed").children.length > 50) $("feed").lastChild.remove();
+}
+let bannerTimer;
+function banner(text, cls) { $("banner").className = `show ${cls}`; $("banner").textContent = text; clearTimeout(bannerTimer); bannerTimer = setTimeout(() => $("banner").className = "", 2400); }
+const PRETTY = { LANE_LEFT: "LEFT", LANE_RIGHT: "RIGHT", IDLE: "HOLD", FASTER: "FASTER", SLOWER: "SLOWER" };
+ws.onmessage = (e) => {
+  const m = JSON.parse(e.data);
+  if (m.type === "frame") {
+    snaps.push({ t: performance.now(), m }); if (snaps.length > 20) snaps.shift();
+    mode = m.mode;
+    const g = mode === "GUARDIAN";
+    stage.classList.toggle("guardian", g);
+    $("mode").textContent = g ? "GUARDIAN DRIVING" : "POLICY DRIVING";
+    $("take").textContent = g ? "Hand back to policy (H)" : "Take the wheel (T)";
+    $("take").className = g ? "back" : "";
+    $("help").textContent = g ? "A / D change lane, W / S speed. Survive to the end of the run to save the rescue." : "click the road ahead to drop a cone";
+    $("meta").textContent = `run ${m.episode}  ·  ${(m.step / m.hz).toFixed(1)} s / ${(m.max / m.hz).toFixed(0)} s`;
+    $("time").firstElementChild.style.width = `${(100 * m.step) / m.max}%`;
+    $("kmh").textContent = m.speed; $("act").textContent = PRETTY[m.action];
+    const s = m.stats;
+    $("stats").innerHTML = `<div><b>${s.runs}</b>runs</div><div><b>${s.clean + s.recovered}</b>policy survived</div><div><b>${s.breaks_saved}</b>breaks saved as tests</div><div><b>${s.rescues}</b>rescues saved as demos</div>`;
+  }
+  if (m.type === "crash") { shake = 0.8; $("flash").style.transition = "none"; $("flash").style.opacity = 0.45; requestAnimationFrame(() => { $("flash").style.transition = "opacity .6s"; $("flash").style.opacity = 0; }); }
+  if (m.type === "event") feed(m.text, m.cls || "");
+  if (m.type === "result") { banner(m.text, m.cls); feed(`run ${m.episode}: ${m.text}`, m.cls); }
+};
+fetch("/info").then((r) => r.json()).then((i) => $("foot").textContent = $("foot").textContent.replace("once a second", i.decisions_per_s === 1 ? "once a second" : `${i.decisions_per_s} times a second`) + ` Model file: ${i.model}.`);
+</script>
+</body>
+</html>

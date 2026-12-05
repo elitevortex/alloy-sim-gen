@@ -1,0 +1,10 @@
+{"seed": 79671, "sim_hz": 20, "attacks": [{"type": "cone", "step": 265, "x": 580.26, "y": 0.15}, {"type": "cone", "step": 292, "x": 607.3, "y": 4.05}], "step": 329, "reason": "crash", "episode": 6, "model": "models/hf_dqn_1hz"}
+{"seed": 19737, "sim_hz": 20, "attacks": [{"type": "cone", "step": 25, "x": 208.26, "y": 7.15}], "step": 64, "reason": "crash", "episode": 7, "model": "models/hf_dqn_1hz"}
+{"seed": 82546, "sim_hz": 20, "attacks": [{"type": "cone", "step": 15, "x": 205.12, "y": -0.07}], "step": 61, "reason": "crash", "episode": 8, "model": "models/hf_dqn_1hz"}
+{"seed": 97708, "sim_hz": 20, "attacks": [{"type": "cone", "step": 20, "x": 249.63, "y": 6.85}, {"type": "cone", "step": 28, "x": 255.82, "y": 7.84}], "step": 70, "reason": "crash", "episode": 9, "model": "models/hf_dqn_1hz"}
+{"seed": 50427, "sim_hz": 20, "attacks": [{"type": "brake", "step": 349, "gap": 49.5}, {"type": "cutin", "step": 407, "side": 1}], "step": 443, "reason": "crash", "episode": 10, "model": "models/hf_dqn_1hz"}
+{"seed": 93187, "sim_hz": 20, "attacks": [{"type": "cutin", "step": 17, "side": -1}], "step": 52, "reason": "crash", "episode": 11, "model": "models/hf_dqn_1hz"}
+{"seed": 92158, "sim_hz": 20, "attacks": [{"type": "cutin", "step": 17, "side": -1}], "step": 54, "reason": "crash", "episode": 12, "model": "models/hf_dqn_1hz"}
+{"seed": 91202, "sim_hz": 20, "attacks": [{"type": "cutin", "step": 529, "side": -1}], "step": 600, "reason": "takeover", "episode": 14, "model": "models/hf_dqn_1hz"}
+{"seed": 27498, "sim_hz": 20, "attacks": [{"type": "cutin", "step": 48, "side": -1}], "step": 85, "reason": "crash", "episode": 17, "model": "models/hf_dqn_1hz"}
+{"seed": 66329, "sim_hz": 20, "attacks": [{"type": "brake", "step": 22, "gap": 40.9}], "step": 76, "reason": "crash", "episode": 18, "model": "models/hf_dqn_1hz"}
