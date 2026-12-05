@@ -54,6 +54,6 @@
 
 - Assign ownership of shared context files or separate them by workstream. Agents without ownership return concise findings and evidence for integration.
 
+#### Cluster operations
 
-<!-- ## Cluster operations
- -->
+- Read HPC.md before changing, synchronising, or submitting work.
