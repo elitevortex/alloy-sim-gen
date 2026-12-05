@@ -157,6 +157,7 @@
       <button id="tyre">Loose tyre <kbd>6</kbd><small id="c-tyre"></small></button>
       <button id="wrongway">Wrong way <kbd>7</kbd><small id="c-wrongway"></small></button>
       <button id="trex">T-rex <kbd>9</kbd><small id="c-trex"></small></button>
+      <button id="triplet">Triple T <kbd>0</kbd><small id="c-triplet"></small></button>
       <button id="surprise">Surprise <kbd>8</kbd><small id="c-surprise"></small></button>
     </div>
     <button id="take"><span>Take over</span><kbd>T</kbd></button>
@@ -565,6 +566,47 @@ function makeTrex(role) {
   Object.assign(car.userData, { body, wheels: [], tail: tailMat(), role, roll: 0, pitch: 0, mixer, walk, roar });
   scene.add(car); return car;
 }
+const TRIPLET_YAW = 0;  // the model faces +x, the same as a car
+// Triple T: a procedural model made for this game, a wooden log figure that runs with a bat. Scripted obstacle.
+const woodMat = new THREE.MeshStandardMaterial({ color: 0xb07a45, roughness: 0.8 }), woodDark = new THREE.MeshStandardMaterial({ color: 0x6e4524, roughness: 0.85 });
+const eyeWhite = new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.4 }), eyeDark = new THREE.MeshStandardMaterial({ color: 0x14100c, roughness: 0.4 });
+// downloaded model: "Tung Tung Tung Sahur" by CalinnHotCake, CC BY 3.0, from poly.pizza. The procedural figure below is the fallback.
+let tripletModel = null;
+new GLTFLoader().load("/assets/triplet.glb", (g) => {
+  const box = new THREE.Box3().setFromObject(g.scene), size = box.getSize(new THREE.Vector3()), k = 3.6 / size.y, c = box.getCenter(new THREE.Vector3());
+  g.scene.scale.multiplyScalar(k); g.scene.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+  g.scene.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  tripletModel = g.scene;
+  for (const [id, c2] of cars) if (c2.userData.role === 7) { scene.remove(c2); cars.delete(id); }
+});
+function makeTripleT(role) {
+  const car = new THREE.Group(), body = new THREE.Group(); car.add(body);
+  if (tripletModel) {
+    const m = tripletModel.clone(), turn = new THREE.Group(); turn.rotation.y = TRIPLET_YAW; turn.add(m); body.add(turn);
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), glowMat); g.rotation.x = -Math.PI / 2; g.position.y = 0.05; car.add(g);
+    const anim = (t, crashed) => { body.position.y = crashed ? 0 : Math.abs(Math.sin(t / 90)) * 0.35; turn.rotation.z = crashed ? 1.2 : Math.sin(t / 90) * 0.12; };
+    Object.assign(car.userData, { body, wheels: [], tail: tailMat(), role, roll: 0, pitch: 0, anim });
+    scene.add(car); return car;
+  }
+  const add = (geo, mat, x, y, z, parent = body) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
+  add(new THREE.CylinderGeometry(0.62, 0.68, 2.3, 20), woodMat, 0, 2.25, 0);
+  add(new THREE.CylinderGeometry(0.63, 0.63, 0.08, 20), woodDark, 0, 3.42, 0);
+  for (const y of [1.5, 2.9]) add(new THREE.TorusGeometry(0.66, 0.035, 6, 24).rotateX(Math.PI / 2), woodDark, 0, y, 0);
+  for (const z of [-0.26, 0.26]) { add(new THREE.SphereGeometry(0.2, 14, 10), eyeWhite, 0.55, 2.75, z); add(new THREE.SphereGeometry(0.1, 10, 8), eyeDark, 0.71, 2.75, z); }
+  add(new THREE.BoxGeometry(0.06, 0.07, 0.5), eyeDark, 0.66, 2.3, 0);
+  const limb = (x, y, z, len, r) => { const g = new THREE.Group(); g.position.set(x, y, z); add(new THREE.CylinderGeometry(r, r * 0.85, len, 8), woodMat, 0, -len / 2, 0, g); body.add(g); return g; };
+  const legs = [limb(0, 1.15, -0.3, 1.1, 0.13), limb(0, 1.15, 0.3, 1.1, 0.13)], arms = [limb(0, 2.7, -0.72, 1.0, 0.1), limb(0, 2.7, 0.72, 1.0, 0.1)];
+  for (const l of legs) add(new THREE.BoxGeometry(0.5, 0.14, 0.26), woodDark, 0.12, -1.1, 0, l);
+  const bat = add(new THREE.CylinderGeometry(0.13, 0.06, 1.7, 10), woodDark, 0, -1.0, 0, arms[1]); bat.rotation.z = -Math.PI / 2; bat.position.x = 0.75;
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), glowMat); g.rotation.x = -Math.PI / 2; g.position.y = 0.05; car.add(g);
+  const anim = (t, crashed) => {
+    const k = crashed ? 0 : Math.sin(t / 70);
+    legs[0].rotation.z = k * 0.9; legs[1].rotation.z = -k * 0.9; arms[0].rotation.z = -k * 0.8; arms[1].rotation.z = 0.6 + k * 0.8;
+    body.position.y = crashed ? 0 : Math.abs(Math.cos(t / 70)) * 0.12;
+  };
+  Object.assign(car.userData, { body, wheels: [], tail: tailMat(), role, roll: 0, pitch: 0, anim });
+  scene.add(car); return car;
+}
 function makeTyre(role) {
   const car = new THREE.Group(), body = new THREE.Group(); car.add(body);
   const t = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.3, 14, 28), tyre), r = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.3, 16).rotateX(Math.PI / 2), rim);
@@ -576,6 +618,7 @@ function makeTyre(role) {
 function makeCar(mat, id, role) {
   if (role === 4) return makeTyre(role);
   if (role === 6 && trexGltf) return makeTrex(role);
+  if (role === 7) return makeTripleT(role);
   if (carModel) return makeModelCar(mat, id, role);
   const kind = role === 0 ? "sedan" : ["sedan", "suv", "hatch", "sedan", "suv"][id % 5], p = PROFILES[kind];
   const car = new THREE.Group(), body = new THREE.Group(); car.add(body);
@@ -723,6 +766,7 @@ function render() {
       ud.body.rotation.x = ud.roll; ud.body.rotation.z = ud.pitch;
       for (const w of ud.wheels) { if (ud.spin) w.rotation.x -= c[6] * dt / ud.r; else w.rotation.z -= c[6] * dt / 0.36; }
       if (ud.role === 3) { const on = Math.floor(now / 350) % 2; ud.tail.color.setRGB(on ? 6 : 0.4, on ? 2.6 : 0.15, 0.02); } else ud.tail.color.setRGB(accel < -1.2 || c[6] < 1 ? 5.0 : 1.2, 0.08, 0.04);
+      if (ud.anim) ud.anim(now, c[5]);
       if (ud.mixer) { if (c[5] && !ud.bit) { ud.bit = 1; ud.walk.stop(); ud.roar.play(); } ud.mixer.update(dt); }
       seen.add(c[0]);
       if (c[4] === 0) { egoPos.set(x, 0, y); egoSpeed = c[6]; }
@@ -772,7 +816,7 @@ const tellParent = (step, end_step, ended) => { if (REPLAY !== null && parent !=
 const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws${REPLAY !== null ? `?replay=${encodeURIComponent(REPLAY)}` : ""}`);
 const send = (o) => REPLAY === null && ws.readyState === 1 && ws.send(JSON.stringify({ player: $("name").value || "player", ...o }));
 let cost = { cone: 30, brake: 45, cutin: 60 }, energy = 0, energyMax = 100;
-const KINDS = ["cone", "brake", "cutin", "works", "stall", "tyre", "wrongway", "surprise", "trex"];
+const KINDS = ["cone", "brake", "cutin", "works", "stall", "tyre", "wrongway", "surprise", "trex", "triplet"];
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 function roadPoint(e) {
   const r = renderer.domElement.getBoundingClientRect();
@@ -810,6 +854,7 @@ addEventListener("keydown", (e) => {
   if (k === "b") send({ type: "attack", attack: "brake" });
   if (k === "c") send({ type: "attack", attack: "cutin" });
   if (k >= "1" && k <= "9") $(KINDS[+k - 1]).click();
+  if (k === "0") $("triplet").click();
   if (k === "r") send({ type: "restart" });
   if (k === "m") setMute();
   if (k === "v" && !$("isaac").hidden) setSwap();
@@ -822,7 +867,7 @@ let bannerTimer;
 function toast(text, cls = "") { const d = document.createElement("div"); d.className = cls; d.textContent = text; $("toasts").prepend(d); setTimeout(() => d.remove(), 7000); while ($("toasts").children.length > 4) $("toasts").lastChild.remove(); }
 function banner(text) { $("banner").textContent = text; $("banner").className = "show"; clearTimeout(bannerTimer); bannerTimer = setTimeout(() => $("banner").className = "", 2600); }
 const VERDICT = { dodged: ["DODGED", "the driver survived the"], broken: ["WASTED", "the driver crashed on the"], saved: ["SAVED", "the guardian survived the"], wrecked: ["WASTED", "the guardian crashed on the"] };
-const ATTACK_NAME = { cone: "cone", brake: "brake check", cutin: "cut-in", works: "roadworks", stall: "stalled car", tyre: "loose tyre", wrongway: "wrong-way driver", trex: "T-rex" };
+const ATTACK_NAME = { cone: "cone", brake: "brake check", cutin: "cut-in", works: "roadworks", stall: "stalled car", tyre: "loose tyre", wrongway: "wrong-way driver", trex: "T-rex", triplet: "Triple T" };
 function verdict(result, attack) {
   const v = $("verdict"), [word, line] = VERDICT[result];
   v.innerHTML = `${word === "WASTED" ? '<img src="/assets/wasted.png" alt="WASTED">' : word}<small>${line} ${ATTACK_NAME[attack]}</small>`; v.className = ""; void v.offsetWidth; v.className = `show ${result}`;

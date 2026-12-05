@@ -517,6 +517,7 @@ def car_rows():
         kind = "rescue" if c.get("reason") == "takeover" else "break" if hazard else "policy_failed"
         rows.append({"id": f"c{n + 1}", "n": n, "car": True, "kind": kind, "hazard": HAZARDS.get(hazard, hazard), "seed": c["seed"],
                      "step": c.get("step", 0), "frames": c.get("step", 0) + 40, "fps": c.get("sim_hz", 20), "end": c.get("reason"),
+                     "isaac": (DRIVER / "antioch_videos" / f"case_{n:04d}.mp4").exists(),
                      "model": Path(c.get("model", "")).name, "attacks": [{"step": x["step"], "type": x["type"]} for x in c["attacks"]]})
     return rows
 
@@ -526,6 +527,13 @@ async def car_api(_):
 
 
 _car_lock = asyncio.Lock()
+
+
+async def car_isaac(request):
+    path = DRIVER / "antioch_videos" / f"case_{int(request.match_info['n']):04d}.mp4"
+    if not path.exists():
+        raise web.HTTPNotFound()
+    return web.FileResponse(path)
 
 
 async def car_video(request):
@@ -577,6 +585,7 @@ async def cors(request, response):
 app.on_response_prepare.append(cors)
 app.router.add_get("/api/host", host_api)
 app.router.add_get("/api/car", car_api)
+app.router.add_get(r"/api/car/isaac/{n:\d+}.mp4", car_isaac)
 app.router.add_get(r"/api/car/episode/{n:\d+}.mp4", car_video)
 app.router.add_get("/host", lambda _: web.FileResponse(HERE / "host.html"))
 app.router.add_static("/antioch/", HERE / "antioch_replay")

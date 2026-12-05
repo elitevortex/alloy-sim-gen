@@ -66,9 +66,16 @@ def main(url: str) -> None:
 
     from PIL import Image
 
-    ws = websocket.create_connection(url, timeout=10)
+    def connect():  # the game server can restart: keep trying, never exit
+        while True:
+            try:
+                return websocket.create_connection(url, timeout=10)
+            except Exception:
+                time.sleep(1)
+
+    ws = connect()
     ws.settimeout(0.001)
-    out = websocket.create_connection(url, timeout=5)  # the Isaac picture goes back to the game page on its own socket
+    out = connect()  # the Isaac picture goes back to the game page on its own socket
     frame, tick, sent, empty, mark = None, 0, 0, 0, time.monotonic()
     print("mirror: connected, loop starts", flush=True)
     while antioch.application().is_running():
@@ -80,7 +87,7 @@ def main(url: str) -> None:
         except websocket.WebSocketTimeoutException:
             pass
         except (websocket.WebSocketConnectionClosedException, OSError):
-            ws = websocket.create_connection(url, timeout=10)
+            ws = connect()
             ws.settimeout(0.001)
         if frame is not None:
             if frame["episode"] != episode:  # a new run: park every prim, they are reused by (id, role)
@@ -130,7 +137,7 @@ def main(url: str) -> None:
                     empty += 1
                     world.step(render=True)
             except (websocket.WebSocketException, OSError):
-                out = websocket.create_connection(url, timeout=5)
+                out = connect()
             except Exception as e:  # a failed capture must not stop the mirror
                 if tick % 200 == 0:
                     print("capture failed:", repr(e), flush=True)

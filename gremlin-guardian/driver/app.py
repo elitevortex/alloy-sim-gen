@@ -23,8 +23,8 @@ DATA.mkdir(exist_ok=True)
 MODEL = sys.argv[1] if len(sys.argv) > 1 else "models/hf_dqn_2hz"
 DT = 1 / LIVE_SIM_HZ
 RUN_SECONDS = 30
-COST = {"cone": 30, "brake": 45, "cutin": 60, "works": 50, "stall": 40, "tyre": 45, "wrongway": 70, "trex": 80, "surprise": 30}
-KIND_ROLE = {"stall": 3, "tyre": 4, "wrongway": 5, "trex": 6}  # how the page draws gremlin vehicles; 2 is a plain gremlin car  # gremlin energy per attack, so spam does not win
+COST = {"cone": 30, "brake": 45, "cutin": 60, "works": 50, "stall": 40, "tyre": 45, "wrongway": 70, "trex": 80, "triplet": 55, "surprise": 30}
+KIND_ROLE = {"stall": 3, "tyre": 4, "wrongway": 5, "trex": 6, "triplet": 7}  # how the page draws gremlin vehicles; 2 is a plain gremlin car  # gremlin energy per attack, so spam does not win
 ENERGY_MAX, ENERGY_START, ENERGY_PER_S = 100, 60, 9
 DODGE_SECONDS = 5  # an attack counts as dodged when the car is still driving this long after it
 SLOWMO_STEPS, SLOWMO = 16, 3.0  # the first 0.8 s after a crash plays at one third speed
@@ -123,14 +123,14 @@ def handle(msg):
             pending.append({"type": "denied", "attack": attack})
             return
         if attack == "surprise":  # the server picks; the break records the real attack, so it still replays exactly
-            attack = str(np.random.choice(["cone", "cutin", "works", "stall", "tyre", "wrongway", "trex"]))
+            attack = str(np.random.choice(["cone", "cutin", "works", "stall", "tyre", "wrongway", "trex", "triplet"]))
             msg = {"x": float(ego().position[0] + np.random.uniform(35, 80)), "y": float(np.random.randint(0, 3) * 4)} if attack == "cone" else {}
         else:
             msg = {k: msg[k] for k in ("x", "y") if k in msg} if attack == "cone" else {}
         done = apply_attack(attack, msg, game["step"])
         label = {"brake": "brake-checked the car ahead", "cutin": "sent a car cutting in", "cone": "dropped a cone",
                  "works": "set up roadworks", "stall": "left a broken-down car in the lane", "tyre": "rolled a loose tyre across the road",
-                 "wrongway": "sent a wrong-way driver", "trex": "let a T-rex loose"}
+                 "wrongway": "sent a wrong-way driver", "trex": "let a T-rex loose", "triplet": "sent Triple T across the road"}
         if done is None:
             pending.append({"type": "denied", "attack": attack, "why": "no target"})
         else:

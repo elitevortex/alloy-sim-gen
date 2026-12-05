@@ -106,4 +106,16 @@ def trex(u, params, marked):
     return {"x": round(x, 2), "y": round(y, 2), "side": side}
 
 
-ATTACKS = {"trex": trex, "brake": brake, "cutin": cutin, "cone": cone, "works": works, "stall": stall, "tyre": tyre, "wrongway": wrongway}
+def triplet(u, params, marked):
+    """Triple T: a wooden log figure that runs across the road and reaches the ego lane when the ego car does."""
+    car = u.vehicle
+    lane_y = car.lane_index[2] * LANE_W
+    side = int(params["side"]) if "side" in params else (1 if car.lane_index[2] >= 1 else -1)
+    y = float(params["y"]) if "y" in params else (-3.0 if side < 0 else 2 * LANE_W + 3.0)
+    speed = 6.0
+    x = float(params["x"]) if "x" in params else float(car.position[0] + car.speed * abs(lane_y - y) / speed + 3)
+    _spawn(u, marked, "triplet", x, y, -side * np.pi / 2, speed, size=(1.6, 1.6))
+    return {"x": round(x, 2), "y": round(y, 2), "side": side}
+
+
+ATTACKS = {"triplet": triplet, "trex": trex, "brake": brake, "cutin": cutin, "cone": cone, "works": works, "stall": stall, "tyre": tyre, "wrongway": wrongway}
