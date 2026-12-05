@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gremlin & Guardian</title>
+<style>
+  :root { --bg:#15130f; --ink:#f1ece2; --dim:#8d867a; --hot:#ff5a2a; --ok:#3fbf6f; --blue:#4aa3ff; --line:#2a2620; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--ink); font:15px/1.4 ui-monospace,Menlo,monospace; height:100vh; user-select:none; display:grid; grid-template-columns:1fr 340px; overflow:hidden; }
+  main { position:relative; min-width:0; }
+  canvas { display:block; width:100%; height:100%; }
+  #hud { position:absolute; left:18px; right:18px; top:16px; display:flex; flex-direction:column; gap:10px; pointer-events:none; }
+  header { display:flex; justify-content:space-between; align-items:baseline; }
+  h1 { font-size:26px; letter-spacing:-.02em; } h1 .g { color:var(--hot); } h1 .d { color:var(--blue); }
+  #meta { color:var(--dim); font-size:13px; }
+  #stages { display:flex; gap:6px; }
+  #stages div { flex:1; padding:7px 0; text-align:center; font-size:12px; background:#1d1a16cc; color:var(--dim); border-radius:4px; }
+  #stages div.on { background:var(--ok); color:#000; font-weight:700; }
+  #time { height:4px; background:#1d1a16; border-radius:2px; overflow:hidden; } #time i { display:block; height:100%; background:var(--hot); width:0; }
+  #mode { align-self:center; padding:6px 14px; border-radius:99px; font-weight:800; font-size:13px; background:var(--ink); color:var(--bg); }
+  main.guardian #mode { background:var(--blue); }
+  #banner { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:46px; font-weight:900; text-align:center; opacity:0; pointer-events:none; transition:opacity .25s; text-shadow:0 2px 24px #000; padding:0 40px; }
+  #banner.show { opacity:1; }
+  #eye { position:absolute; right:16px; bottom:16px; width:224px; border-radius:6px; overflow:hidden; background:#000; pointer-events:none; }
+  #eye img { display:block; width:100%; aspect-ratio:4/3; }
+  #eye span { position:absolute; left:8px; top:6px; font-size:11px; color:#fff; text-shadow:0 1px 3px #000; }
+  #help { position:absolute; left:18px; bottom:16px; color:var(--dim); font-size:12px; pointer-events:none; }
+  aside { border-left:1px solid var(--line); padding:18px; display:flex; flex-direction:column; gap:14px; min-height:0; }
+  .label { color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.08em; margin-bottom:6px; }
+  .role { background:#1a1713; border-radius:8px; padding:12px; font-size:13px; }
+  .role b { display:block; font-size:15px; margin-bottom:4px; }
+  .role.g b { color:var(--hot); } .role.d b { color:var(--blue); }
+  kbd { background:#2a2620; padding:1px 5px; border-radius:3px; font-size:11px; }
+  button { width:100%; padding:12px; border-radius:6px; border:0; font:inherit; font-weight:800; cursor:pointer; background:var(--blue); color:#000; }
+  button.back { background:var(--ink); }
+  input { width:100%; background:#1d1a16; border:1px solid var(--line); color:var(--ink); padding:9px; font:inherit; border-radius:4px; }
+  #stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12px; color:var(--dim); }
+  #stats b { display:block; font-size:20px; color:var(--ink); }
+  #feed { flex:1; overflow:auto; display:flex; flex-direction:column; gap:5px; font-size:12px; min-height:0; }
+  #feed div { padding:6px 8px; background:#1a1713; border-radius:4px; }
+  .win { color:var(--ok); } .fail { color:var(--hot); } .rescue { color:var(--blue); }
+</style>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<main id="stage">
+  <div id="hud">
+    <header><h1><span class="g">Gremlin</span> &amp; <span class="d">Guardian</span></h1><div id="meta">loading sim...</div></header>
+    <div id="stages"><div>touch</div><div>lift</div><div>handover</div><div>success</div></div>
+    <div id="time"><i></i></div>
+    <div id="mode">POLICY DRIVING</div>
+  </div>
+  <div id="banner"></div>
+  <div id="eye"><img id="eyeimg" alt=""><span>what the policy sees</span></div>
+  <div id="help">left-drag the red cube · right-drag to orbit</div>
+</main>
+<aside>
+  <div><div class="label">Your name</div><input id="name" value="player" maxlength="20"></div>
+  <div class="role g"><b>Gremlin: break it</b>Grab the red cube and drag it away mid-task. A real ACT policy is driving. It learned from clean human demos only.</div>
+  <div class="role d"><b>Guardian: rescue it</b>When it fails, take over the right arm. Click to rescue: a scripted expert (not learned) grabs the cube and completes the handover. Grasping uses a magnet assist (mocked contact). You decide when to step in. Or steer by hand: mouse, <kbd>W</kbd>/<kbd>S</kbd> height, <kbd>Space</kbd> grip, <kbd>H</kbd> hand back.</div>
+  <button id="take">Take over right arm (T)</button>
+  <div id="stats"></div>
+  <div class="label">What happened</div>
+  <div id="feed"></div>
+  <div style="color:var(--dim);font-size:11px">Policy: lerobot/act_aloha_sim_transfer_cube_human (pretrained, unmodified). Physics: MuJoCo ALOHA, rendered 1:1 here from the sim's own meshes and poses. Breaks are saved as replayable test cases; rescues as recovery demos. Mocked: the rescue grasp is a magnet (cube pins to a closed gripper within 4 cm).</div>
+</aside>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const $ = (id) => document.getElementById(id);
+const stage = $("stage");
+const b64 = (s, T) => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+stage.prepend(renderer.domElement);
+const el0 = renderer.domElement;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x15130f);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 20); camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xfff4e6, 0x2a241c, 0.6));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.2);
+sun.position.set(-0.6, -0.2, 1.6); sun.target.position.set(0, 0.5, 0); scene.add(sun, sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.radius = 4;
+Object.assign(sun.shadow.camera, { left: -0.9, right: 0.9, top: 0.9, bottom: -0.9, near: 0.1, far: 4 });
+
+const mat = {
+  table: new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.8 }),
+  link: new THREE.MeshStandardMaterial({ color: 0xc7cbd1, metalness: 0.55, roughness: 0.38 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x222326, metalness: 0.3, roughness: 0.5 }),
+  box: new THREE.MeshStandardMaterial({ color: 0xe23b22, roughness: 0.45 }),
+};
+const pick = (name) => name === "table" ? mat.table : name === "red_box" ? mat.box
+  : /base|gripper|finger|wrist/.test(name) ? mat.dark : mat.link;
+
+const res = await fetch("/scene.json").then((r) => r.json());
+const meshGeo = res.meshes.map((m) => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(b64(m.v, Float32Array), 3));
+  g.setIndex(new THREE.BufferAttribute(new Uint32Array(b64(m.f, Int32Array).buffer), 1));
+  g.computeVertexNormals(); return g;
+});
+let cube;
+const parts = res.geoms.map((g) => {
+  const geo = g.type === 7 ? meshGeo[g.mesh] : new THREE.BoxGeometry(g.size[0] * 2, g.size[1] * 2, g.size[2] * 2);
+  const m = new THREE.Mesh(geo, pick(g.name));
+  m.matrixAutoUpdate = false; m.castShadow = true; m.receiveShadow = true;
+  if (g.name === "red_box") cube = m;
+  scene.add(m); return m;
+});
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.ShadowMaterial({ opacity: 0.35 }));
+floor.position.z = -0.75; floor.receiveShadow = true; scene.add(floor);
+
+const p = res.cam_pos, cm = res.cam_mat;
+const fwd = new THREE.Vector3(-cm[2], -cm[5], -cm[8]);
+controls.target.copy(new THREE.Vector3(...p).addScaledVector(fwd, 0.9));
+camera.position.set(...p).addScaledVector(fwd, -0.45).add(new THREE.Vector3(0, 0, 0.15)); camera.fov = res.fovy; controls.update();
+
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.018, 0.026, 40), new THREE.MeshBasicMaterial({ color: 0x4aa3ff, transparent: true, opacity: 0.9 }));
+ring.visible = false; scene.add(ring);
+const dot = new THREE.Mesh(new THREE.SphereGeometry(0.008, 16, 12), new THREE.MeshBasicMaterial({ color: 0x4aa3ff }));
+const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 1, 6), new THREE.MeshBasicMaterial({ color: 0x4aa3ff, transparent: true, opacity: 0.5 }));
+stem.rotation.x = Math.PI / 2; ring.add(dot, stem);
+const tmp = new THREE.Matrix4();
+function applyPoses(s) {
+  const a = b64(s, Float32Array);
+  parts.forEach((m, i) => {
+    const o = i * 12, r = (k) => a[o + 3 + k];
+    tmp.set(r(0), r(1), r(2), a[o], r(3), r(4), r(5), a[o + 1], r(6), r(7), r(8), a[o + 2], 0, 0, 0, 1);
+    m.matrix.copy(tmp); m.matrixWorldNeedsUpdate = true;
+  });
+}
+function resize() { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+window.cubeOnScreen = () => { const v = new THREE.Vector3().setFromMatrixPosition(cube.matrix).project(camera), r = el0.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+
+// ---- input: raycasts in sim world coordinates ----
+const ws = new WebSocket(`ws://${location.host}/ws`);
+const send = (o) => ws.readyState === 1 && ws.send(JSON.stringify({ player: $("name").value || "player", ...o }));
+let mode = "POLICY", dragging = false, lastMove = 0, guardZ = 0.12;
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
+function aim(e) { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
+const onPlane = (z) => ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -z), hit);
+const el = renderer.domElement;
+el.addEventListener("contextmenu", (e) => e.preventDefault());
+el.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return; aim(e);
+  if (mode === "GUARDIAN") { send({ type: "guard", snap: true }); return; }
+  cube.updateMatrixWorld(true);
+  if (!ray.intersectObject(cube).length) return;
+  dragging = true; el.setPointerCapture(e.pointerId); el.style.cursor = "grabbing";
+  if (onPlane(0.05)) send({ type: "drag", x: hit.x, y: hit.y, start: true });
+});
+el.addEventListener("pointermove", (e) => {
+  aim(e);
+  if (!dragging && mode !== "GUARDIAN") el.style.cursor = ray.intersectObject(cube).length ? "grab" : "";
+  if (performance.now() - lastMove < 30) return; lastMove = performance.now();
+  if (mode === "GUARDIAN" && onPlane(0.035)) send({ type: "guard", x: hit.x, y: hit.y });
+  else if (dragging && onPlane(0.05)) send({ type: "drag", x: hit.x, y: hit.y });
+});
+el.addEventListener("pointerup", () => { if (dragging) { dragging = false; el.style.cursor = ""; send({ type: "release" }); } });
+el.addEventListener("wheel", (e) => { if (mode === "GUARDIAN") { e.preventDefault(); send({ type: "guard", dz: e.deltaY > 0 ? -0.01 : 0.01 }); } }, { passive: false });
+$("take").onclick = () => send({ type: mode === "GUARDIAN" ? "handback" : "takeover" });
+addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+  const k = e.key.toLowerCase();
+  if (k === "t") send({ type: "takeover" });
+  if (k === "h") send({ type: "handback" });
+  if (mode !== "GUARDIAN") return;
+  if (k === "w") send({ type: "guard", dz: 0.015 });
+  if (k === "s") send({ type: "guard", dz: -0.015 });
+  if (k === " ") { e.preventDefault(); send({ type: "guard", grip: true }); }
+});
+
+function feed(text, cls = "") {
+  const d = document.createElement("div"); d.className = cls; d.textContent = text; $("feed").prepend(d);
+  while ($("feed").children.length > 50) $("feed").lastChild.remove();
+}
+let bannerTimer;
+function banner(text, cls) { $("banner").className = `show ${cls}`; $("banner").textContent = text; clearTimeout(bannerTimer); bannerTimer = setTimeout(() => $("banner").className = "", 2200); }
+ws.onmessage = (e) => {
+  const m = JSON.parse(e.data);
+  if (m.type === "frame") {
+    applyPoses(m.poses);
+    if (m.img) $("eyeimg").src = `data:image/jpeg;base64,${m.img}`;
+    mode = m.mode;
+    const g = mode === "GUARDIAN";
+    stage.classList.toggle("guardian", g); controls.enableZoom = !g;
+    if (g) { guardZ = m.guard.z; ring.visible = !!m.guard.xy; if (m.guard.xy) { ring.position.set(m.guard.xy[0], m.guard.xy[1], 0.035); const h = m.guard.z - 0.035; dot.position.z = h; stem.scale.y = h; stem.position.z = h / 2; } } else ring.visible = false;
+    $("mode").textContent = m.snap ? `SNAP ASSIST · ${m.snap}` : g ? `GUARDIAN DRIVING · gripper ${m.guard.grip ? "open" : "closed"} · height ${(m.guard.z * 100).toFixed(0)} cm` : "POLICY DRIVING";
+    $("take").textContent = g ? "Hand back to policy (H)" : "Take over right arm (T)";
+    $("take").className = g ? "back" : "";
+    $("help").textContent = g ? "click to snap onto the cube · or steer with the mouse, W/S height, Space grip · right-drag to orbit" : "left-drag the red cube · right-drag to orbit";
+    $("meta").textContent = `run ${m.episode} · step ${m.step}/${m.max}`;
+    $("time").firstElementChild.style.width = `${(100 * m.step) / m.max}%`;
+    [...$("stages").children].forEach((d, i) => d.classList.toggle("on", m.reward > i));
+    const s = m.stats;
+    $("stats").innerHTML = `<div><b>${s.runs}</b>runs</div><div><b>${s.policy_wins}</b>policy wins</div><div><b>${s.breaks_saved}</b>breaks saved as tests</div><div><b>${s.rescues}</b>rescues saved as demos</div>`;
+  }
+  if (m.type === "event") feed(m.text);
+  if (m.type === "result") { banner(m.text, m.cls); feed(`run ${m.episode}: ${m.text}`, m.cls); }
+};
+</script>
+</body>
+</html>

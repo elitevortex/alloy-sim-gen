@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gremlin</title>
+<style>
+  :root { --bg:#14120f; --ink:#f1ece2; --dim:#8d867a; --hot:#ff5a2a; --ok:#3fbf6f; --line:#2a2620; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--ink); font:15px/1.4 ui-monospace,Menlo,monospace; height:100vh; display:grid; grid-template-columns:1fr 360px; overflow:hidden; }
+  #stage { position:relative; }
+  #view { width:100%; height:100%; display:block; transition:filter .4s; }
+  #stage.dark #view { filter:brightness(.25) saturate(.4); }
+  #stage.shake { animation:shake .35s; }
+  @keyframes shake { 20%{transform:translate(-9px,4px)} 40%{transform:translate(8px,-5px)} 60%{transform:translate(-5px,3px)} 80%{transform:translate(4px,-2px)} }
+  #hud { position:absolute; left:20px; top:18px; right:20px; display:flex; justify-content:space-between; pointer-events:none; }
+  #title { font-size:28px; font-weight:800; letter-spacing:-.02em; }
+  #title span { color:var(--hot); }
+  #link { color:var(--dim); font-size:13px; }
+  #phases { position:absolute; left:20px; right:20px; bottom:20px; display:flex; gap:6px; }
+  #phases div { flex:1; padding:8px 0; text-align:center; font-size:12px; color:var(--dim); background:#1d1a16; border-radius:4px; transition:all .15s; }
+  #phases div.on { background:var(--ink); color:var(--bg); font-weight:700; }
+  #flags { position:absolute; left:20px; bottom:64px; display:flex; gap:8px; }
+  #flags span { background:var(--hot); color:#000; font-weight:700; padding:3px 8px; border-radius:3px; font-size:12px; }
+  #banner { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:64px; font-weight:900; letter-spacing:-.03em; opacity:0; pointer-events:none; transition:opacity .25s; text-align:center; }
+  #banner.show { opacity:1; }
+  #banner small { display:block; font-size:18px; font-weight:500; margin-top:8px; color:var(--ink); }
+  aside { border-left:1px solid var(--line); padding:20px; display:flex; flex-direction:column; gap:16px; min-height:0; }
+  input { width:100%; background:#1d1a16; border:1px solid var(--line); color:var(--ink); padding:10px; font:inherit; border-radius:4px; }
+  #attacks { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  button { background:#1d1a16; color:var(--ink); border:1px solid #3a342b; border-radius:6px; padding:14px 8px; font:inherit; font-weight:700; cursor:pointer; text-align:left; transition:transform .08s, background .15s; }
+  button small { display:block; font-weight:400; color:var(--dim); font-size:11px; margin-top:3px; }
+  button:hover { background:#28231d; }
+  button:active { transform:scale(.96); }
+  button.cool { opacity:.35; pointer-events:none; }
+  button kbd { float:right; color:var(--dim); font-size:11px; }
+  #score { display:flex; gap:16px; font-size:13px; color:var(--dim); }
+  #score b { color:var(--ink); font-size:20px; display:block; }
+  #feed { flex:1; overflow:auto; display:flex; flex-direction:column; gap:6px; font-size:12px; min-height:0; }
+  #feed div { padding:6px 8px; background:#1a1713; border-radius:4px; }
+  #feed .fail { color:var(--hot); } #feed .win { color:var(--ok); }
+  .label { color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="view"></canvas>
+  <div id="hud"><div id="title">GREM<span>LIN</span></div><div id="link">connecting to Antioch...</div></div>
+  <div id="flags"></div>
+  <div id="phases"></div>
+  <div id="banner"></div>
+</div>
+<aside>
+  <div><div class="label">Your gremlin name</div><input id="name" value="gremlin" maxlength="24"></div>
+  <div><div class="label">Attack the robot (or grab the cube and throw it)</div><div id="attacks"></div></div>
+  <div id="score"><div><b id="s-ep">0</b>runs</div><div><b id="s-ok">0</b>robot wins</div><div><b id="s-fail">0</b>gremlin wins</div></div>
+  <div class="label">Live feed</div>
+  <div id="feed"></div>
+  <div class="label" style="text-transform:none;letter-spacing:0">Sim: Isaac Sim on Antioch cloud. Grasp is a mocked "magnet" grasp.</div>
+</aside>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from "three";
+
+const EXTRA = { grab: "Hand of god", fling: "Flick" };
+const ATTACKS = [
+  ["push", "Shove", "knock the cube flying", "1"],
+  ["slip", "Butterfingers", "make it drop the cube", "2"],
+  ["weak", "Drain motors", "motors go limp for 3 s", "3"],
+  ["lag", "Freeze", "controller stalls for 1 s", "4"],
+  ["move_goal", "Move goal", "teleport the target", "5"],
+  ["dark", "Lights out", "kill the lights for 4 s", "6"],
+];
+const PHASES = ["APPROACH", "DESCEND", "LIFT", "TRANSPORT", "PLACE", "RELEASE"];
+const $ = (id) => document.getElementById(id);
+$("phases").innerHTML = PHASES.map((p) => `<div data-p="${p}">${p}</div>`).join("");
+
+const ws = new WebSocket(`ws://${location.host}/ws`);
+const send = (type) => ws.readyState === 1 && ws.send(JSON.stringify({ type, player: $("name").value || "gremlin", strength: 0.9 }));
+for (const [type, label, hint, key] of ATTACKS) {
+  const b = document.createElement("button");
+  b.innerHTML = `${label}<kbd>${key}</kbd><small>${hint}</small>`;
+  b.onclick = () => { send(type); b.classList.add("cool"); setTimeout(() => b.classList.remove("cool"), 1500); };
+  b.dataset.key = key;
+  $("attacks").append(b);
+}
+addEventListener("keydown", (e) => { if (e.target.tagName !== "INPUT") document.querySelector(`button[data-key="${e.key}"]`)?.click(); });
+
+// three.js scene; sim is z-up, three is y-up
+const canvas = $("view");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x14120f);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 10);
+camera.position.set(0.55, 0.42, 0.55);
+camera.lookAt(0.15, 0.05, 0);
+scene.add(new THREE.HemisphereLight(0xfff4e0, 0x202020, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(1, 2, 1); scene.add(sun);
+const grid = new THREE.GridHelper(1, 20, 0x3a342b, 0x24201b); scene.add(grid);
+const v = (p) => new THREE.Vector3(p[0], p[2], -p[1]);
+const armMat = new THREE.MeshStandardMaterial({ color: 0xf1ece2, roughness: 0.5 });
+const jointMat = new THREE.MeshStandardMaterial({ color: 0x8d867a });
+const segs = [], joints = [];
+for (let i = 0; i < 7; i++) {
+  const s = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1, 12), armMat); s.visible = false; scene.add(s); segs.push(s);
+  const j = new THREE.Mesh(new THREE.SphereGeometry(0.016, 16, 12), jointMat); scene.add(j); joints.push(j);
+}
+const cube = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.03), new THREE.MeshStandardMaterial({ color: 0xff5a2a }));
+const goal = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.002, 0.07), new THREE.MeshStandardMaterial({ color: 0x3fbf6f }));
+scene.add(cube, goal);
+const up = new THREE.Vector3(0, 1, 0);
+function placeSeg(mesh, a, b) {
+  const d = b.clone().sub(a), len = d.length();
+  mesh.visible = len > 1e-4;
+  mesh.position.copy(a).add(b).multiplyScalar(0.5);
+  mesh.scale.set(1, len, 1);
+  mesh.quaternion.setFromUnitVectors(up, d.normalize());
+}
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+let target = null;
+(function loop() {
+  requestAnimationFrame(loop);
+  if (target) {
+    const pts = target.links.map(v);
+    const chain = [0, 1, 2, 3, 4, 5, 7];
+    for (let i = 0; i < chain.length - 1; i++) placeSeg(segs[i], pts[chain[i]], pts[chain[i + 1]]);
+    placeSeg(segs[6], pts[5], pts[6]);
+    pts.forEach((p, i) => joints[i] && joints[i].position.copy(p));
+    cube.position.lerp(v(target.cube), 0.5);
+    goal.position.copy(v(target.goal));
+  }
+  renderer.render(scene, camera);
+})();
+
+// Hand of god: drag the cube on the floor plane, flick on release
+const ray = new THREE.Raycaster(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.015), hit = new THREE.Vector3();
+let dragging = false, lastSent = 0, trail = [];
+function floorPoint(e) {
+  const r = canvas.getBoundingClientRect();
+  ray.setFromCamera({ x: ((e.clientX - r.left) / r.width) * 2 - 1, y: -((e.clientY - r.top) / r.height) * 2 + 1 }, camera);
+  return ray.ray.intersectPlane(floor, hit) ? [hit.x, -hit.z] : null;
+}
+const raw = (o) => ws.readyState === 1 && ws.send(JSON.stringify({ player: $("name").value || "gremlin", ...o }));
+canvas.addEventListener("pointerdown", (e) => {
+  const p = floorPoint(e); if (!p) return;
+  dragging = true; trail = [[performance.now(), p]]; canvas.setPointerCapture(e.pointerId);
+  raw({ type: "drag", pos: p, start: true }); canvas.style.cursor = "grabbing";
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!dragging) return; const p = floorPoint(e); if (!p) return;
+  trail.push([performance.now(), p]); trail = trail.filter((t) => performance.now() - t[0] < 120);
+  if (performance.now() - lastSent > 50) { raw({ type: "drag", pos: p }); lastSent = performance.now(); }
+});
+canvas.addEventListener("pointerup", () => {
+  if (!dragging) return; dragging = false; canvas.style.cursor = "grab";
+  const [a, b] = [trail[0], trail[trail.length - 1]], dt = (b[0] - a[0]) / 1000;
+  if (dt > 0.01) raw({ type: "fling", vel: [(b[1][0] - a[1][0]) / dt, (b[1][1] - a[1][1]) / dt] });
+});
+canvas.style.cursor = "grab";
+
+function feed(text, cls = "") {
+  const d = document.createElement("div"); d.className = cls; d.textContent = text;
+  $("feed").prepend(d); while ($("feed").children.length > 60) $("feed").lastChild.remove();
+}
+let bannerTimer;
+function banner(text, sub, color) {
+  $("banner").innerHTML = `<div style="color:${color}">${text}<small>${sub}</small></div>`;
+  $("banner").classList.add("show"); clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => $("banner").classList.remove("show"), 1800);
+}
+const LABEL = { ...Object.fromEntries(ATTACKS.map((a) => [a[0], a[1]])), ...EXTRA };
+ws.onmessage = (e) => {
+  const m = JSON.parse(e.data);
+  if (m.type === "link") $("link").textContent = m.up ? "live: Antioch cloud sim" : "waiting for sim tunnel...";
+  if (m.type === "state") {
+    target = m;
+    $("link").textContent = `live: Antioch cloud sim · run ${m.episode} · t ${m.t.toFixed(1)}s`;
+    document.querySelectorAll("#phases div").forEach((d) => d.classList.toggle("on", d.dataset.p === m.phase));
+    $("flags").innerHTML = [m.weak && "MOTORS DRAINED", m.lag && "FROZEN", m.dark && "LIGHTS OUT", m.holding && "HOLDING"].filter(Boolean).map((f) => `<span>${f}</span>`).join("");
+    $("stage").classList.toggle("dark", m.dark);
+    $("s-ep").textContent = m.stats.episodes; $("s-ok").textContent = m.stats.successes; $("s-fail").textContent = m.stats.failures;
+  }
+  if (m.type === "attack") {
+    feed(`${m.player} used ${LABEL[m.kind]} during ${m.phase}${m.fizzled ? " (fizzled, nothing in hand)" : ""}`);
+    if (["push", "slip", "fling"].includes(m.kind)) { $("stage").classList.remove("shake"); void $("stage").offsetWidth; $("stage").classList.add("shake"); }
+  }
+  if (m.type === "episode") {
+    if (m.success) {
+      const hits = m.attacks.length;
+      banner(hits ? "ROBOT RECOVERED" : "CLEAN RUN", hits ? `survived ${hits} attack${hits > 1 ? "s" : ""} in ${m.duration}s` : `placed in ${m.duration}s`, "#3fbf6f");
+      feed(`run ${m.episode}: robot wins (${m.reason}, ${hits} attacks survived)`, "win");
+    } else {
+      const b = m.breaker;
+      banner("GREMLIN WINS", b ? `${b.player} broke it with ${LABEL[b.type]} during ${b.phase}` : m.reason, "#ff5a2a");
+      feed(`run ${m.episode}: robot fails (${m.reason})${b ? `, broken by ${b.player} at ${b.phase}` : ""}`, "fail");
+    }
+  }
+};
+</script>
+</body>
+</html>

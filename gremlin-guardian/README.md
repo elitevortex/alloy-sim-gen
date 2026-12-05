@@ -1,0 +1,54 @@
+# Gremlin & Guardian
+
+Robot policies trained on clean demos fail when the world changes. They have never seen a recovery. Gremlin & Guardian is a live game that turns people into a source of that missing data.
+
+- **Gremlin:** break the robot mid-task. Each break is saved as a replayable test case.
+- **Guardian:** take over and rescue it. Each rescue is saved as a recovery demonstration (HG-DAgger style).
+- **Proof:** fine-tune the policy on the rescues and replay held-out breaks. Compare the success rate before and after.
+
+## What is real
+
+- **Policy:** `lerobot/act_aloha_sim_transfer_cube_human`, the pretrained ACT policy from LeRobot, unmodified. It runs live at 50 Hz on the robot's own camera image.
+- **Physics:** MuJoCo, the gym-aloha `AlohaTransferCube-v0` task with two ViperX arms. The task: pick up the cube with the right arm and hand it to the left arm.
+- **3D view:** Three.js draws the sim's own meshes at the sim's own poses every tick, 1:1. All physics and all data stay in the sim.
+- **Data:** breaks go to `data/breaks.jsonl` (seed, attack, step). Rescues go to `data/rescue_*.npz` (camera frames, joint state, action), in the policy's training format.
+- **Fine-tune:** ACT trained on rescue frames mixed 50/50 with the original 50 human demos.
+
+## What is mocked
+
+- **Rescue controller:** a click starts a scripted expert, not a learned one. It sends the right arm home, grasps the cube along a measured grasp axis, carries it to the handover point, and the left arm takes it. The human decides when to intervene. Manual steering also exists (mouse, W/S, Space).
+- **Grasp contact during a rescue:** a magnet assist. A closed gripper within about 4 cm of the cube holds it. The policy's own grasps and all evaluation runs use real contact physics, with no magnet.
+- **Rescue reach:** the right arm can only rescue cubes in the right half of the table.
+
+## Results
+
+RESULTS_PLACEHOLDER
+
+## Run it
+
+```bash
+cd guardian
+python -m venv .venv && .venv/bin/pip install "lerobot[aloha]" aiohttp
+MUJOCO_GL=glfw .venv/bin/python app.py      # http://localhost:8788
+```
+
+Play: left-drag the red cube to break the run. Press `T` to take over, then click to rescue. Right-drag orbits the camera.
+
+Fine-tune and evaluate:
+
+```bash
+cd guardian/finetune
+MUJOCO_GL=glfw ../.venv/bin/python gen_rescues.py 24       # break + scripted rescue, seeds 1000+
+../.venv/bin/python train.py 300 ckpt                      # rescue + human demos, 50/50
+MUJOCO_GL=glfw ../.venv/bin/python eval_breaks.py base 20  # held-out breaks, seeds 5000+
+MUJOCO_GL=glfw ../.venv/bin/python eval_breaks.py ckpt 20
+```
+
+## Antioch
+
+`antioch-arena/sim/gremlin.py` runs the same game loop in Isaac Sim on Antioch cloud GPUs. It has an SO-101 arm, live attacks over a TCP tunnel, and episode results streamed to the page in `antioch-arena/web/`. To run it, copy the scenario into the project's `sim/`, declare a client-to-service port `teleop` (56321) on the `sim` service in `antioch.yaml`, run it with `--stream`, forward the port with `antioch service ports sim --bind sim.teleop=127.0.0.1:56321 --serve`, and start `web/server.py` (port 8787). That version proves the protocol works there. The learned policy and the fine-tune run in MuJoCo, because the pretrained ACT policy targets the ALOHA sim.
+
+## AI tools used
+
+- Claude Code (Claude Opus) wrote the code, ran the experiments and drove the browser checks.
+- LeRobot pretrained ACT policy and the ALOHA human demo dataset from Hugging Face.

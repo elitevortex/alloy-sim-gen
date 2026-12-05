@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gremlin & Guardian</title>
+<style>
+  :root { --bg:#12110e; --ink:#f1ece2; --dim:#8d867a; --hot:#ff5a2a; --ok:#3fbf6f; --blue:#4aa3ff; --line:#2a2620; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--ink); font:15px/1.4 ui-monospace,Menlo,monospace; height:100vh; display:grid; grid-template-columns:1fr 340px; overflow:hidden; }
+  main { display:flex; flex-direction:column; padding:18px; gap:12px; min-width:0; }
+  header { display:flex; justify-content:space-between; align-items:baseline; }
+  h1 { font-size:26px; letter-spacing:-.02em; } h1 .g { color:var(--hot); } h1 .d { color:var(--blue); }
+  #meta { color:var(--dim); font-size:13px; }
+  #wrap { position:relative; flex:1; min-height:0; display:flex; align-items:center; justify-content:center; }
+  #view { max-width:100%; max-height:100%; aspect-ratio:4/3; border-radius:8px; cursor:grab; user-select:none; -webkit-user-drag:none; outline:3px solid transparent; transition:outline-color .2s; }
+  #wrap.guardian #view { outline-color:var(--blue); cursor:crosshair; }
+  #mode { position:absolute; top:12px; left:50%; transform:translateX(-50%); padding:6px 14px; border-radius:99px; font-weight:800; font-size:13px; background:var(--ink); color:var(--bg); }
+  #wrap.guardian #mode { background:var(--blue); }
+  #banner { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:46px; font-weight:900; text-align:center; opacity:0; pointer-events:none; transition:opacity .25s; text-shadow:0 2px 20px #000; padding:0 40px; }
+  #banner.show { opacity:1; }
+  #stages { display:flex; gap:6px; }
+  #stages div { flex:1; padding:8px 0; text-align:center; font-size:12px; background:#1d1a16; color:var(--dim); border-radius:4px; }
+  #stages div.on { background:var(--ok); color:#000; font-weight:700; }
+  #time { height:4px; background:#1d1a16; border-radius:2px; overflow:hidden; } #time i { display:block; height:100%; background:var(--hot); width:0; }
+  aside { border-left:1px solid var(--line); padding:18px; display:flex; flex-direction:column; gap:14px; min-height:0; }
+  .label { color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.08em; margin-bottom:6px; }
+  .role { background:#1a1713; border-radius:8px; padding:12px; font-size:13px; }
+  .role b { display:block; font-size:15px; margin-bottom:4px; }
+  .role.g b { color:var(--hot); } .role.d b { color:var(--blue); }
+  kbd { background:#2a2620; padding:1px 5px; border-radius:3px; font-size:11px; }
+  button { width:100%; padding:12px; border-radius:6px; border:0; font:inherit; font-weight:800; cursor:pointer; background:var(--blue); color:#000; }
+  button.back { background:var(--ink); }
+  input { width:100%; background:#1d1a16; border:1px solid var(--line); color:var(--ink); padding:9px; font:inherit; border-radius:4px; }
+  #stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12px; color:var(--dim); }
+  #stats b { display:block; font-size:20px; color:var(--ink); }
+  #feed { flex:1; overflow:auto; display:flex; flex-direction:column; gap:5px; font-size:12px; min-height:0; }
+  #feed div { padding:6px 8px; background:#1a1713; border-radius:4px; }
+  .win { color:var(--ok); } .fail { color:var(--hot); } .rescue { color:var(--blue); }
+</style>
+</head>
+<body>
+<main>
+  <header><h1><span class="g">Gremlin</span> &amp; <span class="d">Guardian</span></h1><div id="meta">connecting...</div></header>
+  <div id="stages"><div>touch</div><div>lift</div><div>handover</div><div>success</div></div>
+  <div id="time"><i></i></div>
+  <div id="wrap"><img id="view" alt="robot camera" draggable="false"><div id="mode">POLICY DRIVING</div><div id="banner"></div></div>
+</main>
+<aside>
+  <div><div class="label">Your name</div><input id="name" value="player" maxlength="20"></div>
+  <div class="role g"><b>Gremlin: break it</b>Grab the red cube in the robot's camera and drag it away mid-task. A real ACT policy is driving; it was trained on clean human demos only.</div>
+  <div class="role d"><b>Guardian: rescue it</b>When it fails, take over the right arm. Move the mouse to steer, <kbd>W</kbd>/<kbd>S</kbd> or scroll for height, <kbd>Space</kbd> to grip, <kbd>H</kbd> to hand back.</div>
+  <button id="take">Take over right arm <kbd>T</kbd></button>
+  <div id="stats"></div>
+  <div class="label">What happened</div>
+  <div id="feed"></div>
+  <div style="color:var(--dim);font-size:11px">Policy: lerobot/act_aloha_sim_transfer_cube_human (pretrained, unmodified). Sim: MuJoCo ALOHA. Breaks are saved as replayable test cases; rescues as recovery demos.</div>
+</aside>
+<script>
+const $ = (id) => document.getElementById(id);
+const ws = new WebSocket(`ws://${location.host}/ws`);
+const send = (o) => ws.readyState === 1 && ws.send(JSON.stringify({ player: $("name").value || "player", ...o }));
+let mode = "POLICY", dragging = false, lastMove = 0;
+const uv = (e) => { const r = $("view").getBoundingClientRect(); return { u: (e.clientX - r.left) / r.width, v: (e.clientY - r.top) / r.height }; };
+
+$("view").addEventListener("pointerdown", (e) => {
+  if (mode === "GUARDIAN") { send({ type: "guard", grip: true }); return; }
+  dragging = true; $("view").setPointerCapture(e.pointerId); $("view").style.cursor = "grabbing";
+  send({ type: "drag", ...uv(e), start: true });
+});
+$("view").addEventListener("pointermove", (e) => {
+  if (performance.now() - lastMove < 40) return; lastMove = performance.now();
+  if (mode === "GUARDIAN") send({ type: "guard", ...uv(e) });
+  else if (dragging) send({ type: "drag", ...uv(e) });
+});
+$("view").addEventListener("pointerup", () => { if (dragging) { dragging = false; $("view").style.cursor = ""; send({ type: "release" }); } });
+$("view").addEventListener("wheel", (e) => { if (mode === "GUARDIAN") { e.preventDefault(); send({ type: "guard", dz: e.deltaY > 0 ? -0.01 : 0.01 }); } }, { passive: false });
+$("take").onclick = () => send({ type: mode === "GUARDIAN" ? "handback" : "takeover" });
+addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+  const k = e.key.toLowerCase();
+  if (k === "t") send({ type: "takeover" });
+  if (k === "h") send({ type: "handback" });
+  if (mode !== "GUARDIAN") return;
+  if (k === "w") send({ type: "guard", dz: 0.015 });
+  if (k === "s") send({ type: "guard", dz: -0.015 });
+  if (k === " ") { e.preventDefault(); send({ type: "guard", grip: true }); }
+});
+function feed(text, cls = "") {
+  const d = document.createElement("div"); d.className = cls; d.textContent = text; $("feed").prepend(d);
+  while ($("feed").children.length > 50) $("feed").lastChild.remove();
+}
+let bannerTimer;
+function banner(text, cls) {
+  $("banner").className = `show ${cls}`; $("banner").textContent = text;
+  clearTimeout(bannerTimer); bannerTimer = setTimeout(() => $("banner").className = "", 2200);
+}
+ws.onmessage = (e) => {
+  const m = JSON.parse(e.data);
+  if (m.type === "frame") {
+    $("view").src = `data:image/jpeg;base64,${m.img}`;
+    mode = m.mode;
+    $("wrap").classList.toggle("guardian", mode === "GUARDIAN");
+    $("mode").textContent = mode === "GUARDIAN" ? `GUARDIAN DRIVING · grip ${m.guard.grip ? "open" : "closed"} · height ${(m.guard.z * 100).toFixed(0)} cm` : "POLICY DRIVING";
+    $("take").textContent = mode === "GUARDIAN" ? "Hand back to policy (H)" : "Take over right arm (T)";
+    $("take").className = mode === "GUARDIAN" ? "back" : "";
+    $("meta").textContent = `run ${m.episode} · step ${m.step}/${m.max}`;
+    $("time").firstElementChild.style.width = `${(100 * m.step) / m.max}%`;
+    [...$("stages").children].forEach((d, i) => d.classList.toggle("on", m.reward > i));
+    const s = m.stats;
+    $("stats").innerHTML = `<div><b>${s.runs}</b>runs</div><div><b>${s.policy_wins}</b>policy wins</div><div><b>${s.breaks_saved}</b>breaks saved as tests</div><div><b>${s.rescues}</b>rescues saved as demos</div>`;
+  }
+  if (m.type === "event") feed(m.text);
+  if (m.type === "result") { banner(m.text, m.cls); feed(`run ${m.episode}: ${m.text}`, m.cls); }
+};
+</script>
+</body>
+</html>
