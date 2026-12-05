@@ -43,7 +43,7 @@
 </nav>
 <main>
   <h1>Recordings</h1>
-  <p class="sub">Every run of the arm game, from the camera the policy uses. Choose "Car game" to replay the saved driving breaks. The bar under the video shows when the gremlin held the cube and when a guardian drove.</p>
+  <p class="sub">Every run. The bar marks the attack and the takeover.</p>
   <div class="wrap">
     <div><div class="filters" id="filters"></div><div id="list"></div></div>
     <div id="player">
@@ -59,10 +59,10 @@
   </div>
 
   <h2 id="antioch">Replayed in Isaac Sim</h2>
-  <p class="sub">One saved break and one saved rescue, played again on Antioch cloud GPUs. It is the same ALOHA robot. The arms follow the recorded joint values exactly. Isaac Sim draws the scene and simulates nothing.</p>
+  <p class="sub">The same robot and the same runs, drawn by Isaac Sim on Antioch.</p>
   <div class="pair">
-    <figure><img src="/antioch/aloha/break.gif" alt="Break replay in Isaac Sim" loading="lazy"><figcaption>The break: the arm goes to the goal with empty hands.</figcaption></figure>
-    <figure><img src="/antioch/aloha/rescue.gif" alt="Rescue replay in Isaac Sim" loading="lazy"><figcaption>The rescue: the guardian grasps the cube and places it.</figcaption></figure>
+    <figure><img src="/antioch/aloha/break.gif" alt="Break replay in Isaac Sim" loading="lazy"><figcaption>Break</figcaption></figure>
+    <figure><img src="/antioch/aloha/rescue.gif" alt="Rescue replay in Isaac Sim" loading="lazy"><figcaption>Rescue</figcaption></figure>
   </div>
 </main>
 <script>
@@ -84,7 +84,7 @@
   }
   function show(r, play = true) {
     cur = r; history.replaceState(null, "", `#${r.id}`);
-    $("title").textContent = `${r.car ? "Car run" : "Run"} ${r.car ? r.n + 1 : r.id}: ${r.car && r.kind === "rescue" ? "Taken over" : KINDS[r.kind] || r.kind}`; $("title").className = r.kind; $("when").textContent = r.car ? (r.isaac && carMode === "isaac" ? "The saved test, replayed in Isaac Sim on Antioch cloud GPUs." : carMode !== "clip" ? "Replayed live from the saved test, in the game view." : "Replayed from the saved test. The first play takes about 30 seconds to render.") : r.time.replace("T", " ");
+    $("title").textContent = `${r.car ? "Car run" : "Run"} ${r.car ? r.n + 1 : r.id}: ${r.car && r.kind === "rescue" ? "Taken over" : KINDS[r.kind] || r.kind}`; $("title").className = r.kind; $("when").textContent = r.car ? (r.isaac && carMode === "isaac" ? "Isaac Sim on Antioch" : carMode !== "clip" ? "Replay in the game view" : "The first play takes about 30 seconds to render.") : r.time.replace("T", " ");
     const mode = !r.car ? "" : carMode === "isaac" && !r.isaac ? "3d" : carMode, d3 = mode === "3d";
     $("carview").hidden = !r.car; [...$("carview").children].forEach((b) => { b.classList.toggle("on", b.dataset.m === mode); if (b.dataset.m === "isaac") b.hidden = !r.isaac; });
     v.hidden = d3; $("f3d").hidden = !d3; $("f3d").src = d3 ? `/car?replay=${r.n}` : "about:blank";

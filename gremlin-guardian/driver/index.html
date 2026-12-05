@@ -36,7 +36,7 @@
   #mode { display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:14px; }
   #mode::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--ink); transition:background .3s; }
   main.guardian #mode::before { background:var(--blue); box-shadow:0 0 0 4px #58a9ff33; }
-  #dash { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-top:12px; }
+  #dash { display:grid; grid-template-columns:repeat(2,1fr); gap:5px; margin-top:12px; }
   #dash div { font-size:11.5px; color:var(--dim); padding-top:8px; position:relative; }
   #dash div::before { content:""; position:absolute; left:0; right:0; top:0; height:3px; border-radius:2px; background:#ffffff26; }
   #dash b { display:block; font-size:19px; font-weight:700; color:var(--ink); line-height:1.15; letter-spacing:-.01em; }
@@ -153,7 +153,7 @@
   </div>
   <div class="ui" id="status">
     <div id="mode">Connecting to the sim</div>
-    <div id="dash"><div><b id="kmh">0</b>km/h</div><div><b id="act">Hold</b>last decision</div><div><b id="thr">0</b>live attacks</div></div>
+    <div id="dash"><div><b id="kmh">0</b>km/h</div><div><b id="act">Hold</b>decision</div><div hidden><b id="thr">0</b></div></div>
     <div id="meta"></div>
   </div>
   <div class="ui" id="score">
@@ -169,10 +169,10 @@
     <div id="help"></div>
     <button id="again" hidden onclick="location.reload()">Play again</button>
     <div id="links"><button id="info">How it works</button><button id="restart">Restart<span class="kh"> (R)</span></button><button id="mute">Sound on<span class="kh"> (M)</span></button><button id="swap" hidden>Swap views (V)</button><button id="pv">Policy view</button></div>
-    <div id="note">Real: the learned policy and the highway-env physics. Scripted: the three attacks. Decoration: the car model, scenery and sound.</div>
+    <div id="note">Real: the policy and the physics. Scripted: the attacks.</div>
   </div>
   <div class="ui" id="dock">
-    <div id="power"><span>Gremlin energy</span><div id="energy"><i></i></div></div>
+    <div id="power"><span>Energy</span><div id="energy"><i></i></div></div>
     <div class="atk">
       <button id="cone">Cone <kbd>1</kbd><small id="c-cone"></small></button>
       <button id="brake">Brake check <kbd>2</kbd><small id="c-brake"></small></button>
@@ -190,7 +190,7 @@
   </div>
   <div class="ui" id="isaac" hidden>
     <img id="isaacimg" alt="The same run in Isaac Sim on Antioch">
-    <span>The same run in Isaac Sim on Antioch, live</span>
+    <span>Isaac Sim on Antioch, live</span>
   </div>
   <div class="ui" id="eye">
     <canvas id="see" width="496" height="230" aria-label="Top view of the cars in the policy's observation"></canvas>
@@ -893,7 +893,7 @@ for (const b of document.querySelectorAll("#pad button")) b.addEventListener("cl
 // ---------- HUD ----------
 function feed(text, cls = "") { const d = document.createElement("div"); d.className = cls; d.textContent = text; $("feed").prepend(d); while ($("feed").children.length > 40) $("feed").lastChild.remove(); }
 let bannerTimer;
-function toast(text, cls = "") { const d = document.createElement("div"); d.className = cls; d.textContent = text; $("toasts").prepend(d); setTimeout(() => d.remove(), 7000); while ($("toasts").children.length > 4) $("toasts").lastChild.remove(); }
+function toast(text, cls = "") { const d = document.createElement("div"); d.className = cls; d.textContent = text; $("toasts").prepend(d); setTimeout(() => d.remove(), 7000); while ($("toasts").children.length > 2) $("toasts").lastChild.remove(); }
 function banner(text) { $("banner").textContent = text; $("banner").className = "show"; clearTimeout(bannerTimer); bannerTimer = setTimeout(() => $("banner").className = "", 2600); }
 const VERDICT = { dodged: ["DODGED", "the driver survived the"], broken: ["WASTED", "the driver crashed on the"], saved: ["SAVED", "the guardian survived the"], wrecked: ["WASTED", "the guardian crashed on the"] };
 const ATTACK_NAME = { cone: "cone", brake: "brake check", cutin: "cut-in", works: "roadworks", stall: "stalled car", tyre: "loose tyre", wrongway: "wrong-way driver", trex: "T-rex", triplet: "Triple T" };
@@ -927,12 +927,11 @@ function drawSee(m) {
     if (i && Math.abs(o[2]) > 0.5) { sx.fillStyle = o[2] < 0 ? "#ff6a3d" : "#4cc27a"; sx.font = "600 17px Hanken Grotesk, sans-serif"; sx.textAlign = "center"; sx.fillText(`${o[2] > 0 ? "+" : ""}${Math.round(o[2] * 3.6)}`, px(o[0]), py(o[1]) - 16); }
   });
   sx.fillStyle = "#a3a9b1"; sx.font = "500 18px Hanken Grotesk, sans-serif"; sx.textAlign = "left";
-  sx.fillText(`${see.seen.length - 1} of ${see.slots} object slots used`, 12, 26);
   sx.textAlign = "right"; sx.fillText("outline = not seen", W - 12, 26);
-  sx.textAlign = "left"; sx.fillText("numbers: speed against the car, km/h", 12, H - 14);
+  sx.textAlign = "left";
   const lo = Math.min(...see.q), hi = Math.max(...see.q);
   [...$("q").children].forEach((d, i) => { d.className = i === see.pick ? "pick" : ""; d.firstElementChild.style.setProperty("--h", `${12 + 88 * (hi > lo ? (see.q[i] - lo) / (hi - lo) : 0)}%`); });
-  $("seecap").textContent = m.mode === "GUARDIAN" ? `What the policy sees. It would choose ${QNAMES[see.pick]}.` : "What the policy sees, and how it rates each action";
+  $("seecap").textContent = m.mode === "GUARDIAN" ? `The policy would choose ${QNAMES[see.pick]}` : "What the policy sees";
 }
 const lastScore = { gremlin: 0, driver: 0, guardian: 0 }, scoreEl = { gremlin: "sg", driver: "sp", guardian: "sd" };
 ws.onmessage = (e) => {
@@ -944,9 +943,9 @@ ws.onmessage = (e) => {
     slowMo = m.slow; stage.classList.toggle("slow", slowMo); stage.classList.toggle("guardian", g);
     $("mode").textContent = g ? "You are driving" : "The policy is driving"; drawSee(m);
     $("take").innerHTML = g ? "<span>Hand back</span><kbd>H</kbd>" : "<span>Take over</span><kbd>T</kbd>"; $("take").className = g ? "back" : "";
-    $("help").textContent = g ? "You have the wheel. Survive to the end of the run to save the rescue." : (matchMedia("(pointer:coarse)").matches ? "Tap the road to drop a cone, or pick an attack below." : "Click the road ahead to drop a cone, or use an attack below.");
+    $("help").textContent = g ? "You have the wheel. Survive the run." : (matchMedia("(pointer:coarse)").matches ? "Tap the road to drop a cone." : "Click the road to drop a cone.");
     if (REPLAY !== null) { $("help").textContent = `Replay of saved test ${+REPLAY + 1}`; if (m.step % 4 === 0) tellParent(m.step, m.end_step, false); }
-    $("meta").textContent = `Run ${m.episode} · ${(m.step / m.hz).toFixed(1)} of ${(m.max / m.hz).toFixed(0)} s`;
+    $("meta").textContent = `${(m.step / m.hz).toFixed(0)} / ${(m.max / m.hz).toFixed(0)} s`;
     $("time").firstElementChild.style.width = `${(100 * m.step) / m.max}%`;
     $("kmh").textContent = m.speed; $("act").textContent = PRETTY[m.action]; $("thr").textContent = m.threats;
     energy = m.energy; $("energy").firstElementChild.style.width = `${(100 * energy) / energyMax}%`;
@@ -977,7 +976,7 @@ let miss = 0;
 })();
 fetch("/info").then((r) => r.json()).then((i) => {
   cost = i.cost; energyMax = i.energy_max;
-  for (const k in cost) $(`c-${k}`).textContent = `${cost[k]} energy`;
+  for (const k in cost) $(`c-${k}`).textContent = cost[k];
   $("foot").textContent += ` The policy decides ${i.decisions_per_s === 1 ? "once" : i.decisions_per_s + " times"} a second. Model file: ${i.model}.`;
 });
 </script>

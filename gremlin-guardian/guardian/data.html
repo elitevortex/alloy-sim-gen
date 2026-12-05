@@ -71,27 +71,26 @@
   <section id="ins">
     <h2 class="insh">Failure report for the policy team</h2>
     <p id="i-lead" class="lead"></p>
-    <div class="panel" style="margin-bottom:14px"><h2>Arm: every way players broke the policy, worst first</h2>
+    <div class="panel" style="margin-bottom:14px"><h2>Arm: how players broke the policy</h2>
       <table class="rep"><thead><tr><th>Failure mode</th><th>Breaks</th><th>Policy stalled at</th><th>Reproduce it</th><th>Evidence</th></tr></thead><tbody id="r-arm"></tbody></table>
-      <p class="cap">A failure mode is when the cube moved and where it was dropped. "Reproduce it" is one line of tests.jsonl: reset with the seed, run the policy, and hold the cube at the drop point from that step.</p>
     </div>
-    <div class="panel" style="margin-bottom:14px"><h2>Car: every hazard that crashed the driving policy, worst first</h2>
+    <div class="panel" style="margin-bottom:14px"><h2>Car: hazards that crashed the policy</h2>
       <table class="rep"><thead><tr><th>Hazard</th><th>Crashes</th><th>Time to crash</th><th>Reproduce it</th><th>Evidence</th></tr></thead><tbody id="r-car"></tbody></table>
-      <p class="cap">Each crash is one line of driver/data/breaks.jsonl. replay.py runs all of them against any checkpoint and prints the crash rate.</p>
     </div>
     <div class="panel hand" style="margin-bottom:14px"><h2>What the policy team gets</h2>
       <div class="facts" id="r-hand"></div>
-      <p class="cap">Score a new checkpoint on the arm tests: <code>python finetune/eval_breaks.py &lt;checkpoint&gt; tests.jsonl</code>. Score a driving checkpoint: <code>python replay.py &lt;model&gt;</code>. <a href="/export.zip" style="color:var(--ink)">Download the export</a>.</p>
+      <p class="cap"><a href="/export.zip" style="color:var(--ink)">Download the export</a></p>
     </div>
     <div class="igrid">
       <div class="panel"><h2>Failure rate: alone and under attack</h2><div id="i-rate"></div><p class="cap" id="i-rate-cap"></p></div>
-      <div class="panel"><h2>When an attack works (arm)</h2><div id="i-phase"></div><p class="cap">Each row is the moment the gremlin moved the cube. The bar shows how many of those attacks broke the policy.</p></div>
-      <div class="panel"><h2>Where the cube was dropped (top view of the table)</h2><div id="i-map"></div><p class="cap"><i class="dot" style="background:var(--hot)"></i>broke the policy <i class="dot" style="background:var(--ok)"></i>policy recovered <i class="dot" style="background:var(--blue)"></i>a person rescued <i class="dot" style="background:var(--faint)"></i>rejected as unfair. The outline is the fair zone the right arm can reach.</p></div>
+      <div class="panel"><h2>When an attack works (arm)</h2><div id="i-phase"></div></div>
+      <div class="panel"><h2>Where the cube was dropped</h2><div id="i-map"></div><p class="cap"><i class="dot" style="background:var(--hot)"></i>broke the policy <i class="dot" style="background:var(--ok)"></i>policy recovered <i class="dot" style="background:var(--blue)"></i>a person rescued <i class="dot" style="background:var(--faint)"></i>rejected as unfair.</p></div>
       <div class="panel"><h2>Which hazards crash the car</h2><div id="i-haz"></div><p class="cap" id="i-haz-cap"></p></div>
-      <div class="panel"><h2>Recovery data from guardians</h2><div id="i-guard"></div><p class="cap">Recovery frames are the scarce part of the dataset. Each one shows a correct action from a state the policy never saw in training.</p></div>
-      <div class="panel"><h2>Who found the breaks (arm)</h2><div id="i-who"></div><p class="cap">Scripted test players are included.</p></div>
+      <div class="panel"><h2>Recovery data from guardians</h2><div id="i-guard"></div></div>
+      <div class="panel"><h2>Who found the breaks (arm)</h2><div id="i-who"></div></div>
     </div>
   </section>
+  <details class="more"><summary>Export details and all runs</summary>
   <div class="grid">
     <div class="panel"><h2>Episodes by outcome</h2><div id="kinds"></div></div>
     <div class="panel"><h2>Where the policy fails (furthest stage reached)</h2><div id="stages"></div></div>
@@ -143,6 +142,7 @@ ds = LeRobotDataset("local/gremlin_guardian",
     <table style="margin-top:14px"><thead><tr><th>Test</th><th>Hazard</th><th>Placed at</th><th>Ended at</th><th>End</th><th>Seed</th><th>Policy</th></tr></thead><tbody></tbody></table>
     <p style="margin-top:10px;color:var(--dim)">Source: driver/data/breaks.jsonl. Each line holds the seed, the hazards and the policy. replay.py runs every line again and prints the crash rate.</p>
   </div>
+  </details>
 </main>
 <style>#car .by { display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:14px; color:var(--dim); } #car .by b { color:var(--ink); font-weight:600; margin-right:4px; } #car .sum { margin-top:6px; max-width:60em; }</style>
 <script>
@@ -213,7 +213,7 @@ ds = LeRobotDataset("local/gremlin_guardian",
   .big2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; } .big2 b { display:block; font-size:44px; font-weight:700; letter-spacing:-.03em; line-height:1; } .big2 span { color:var(--dim); font-size:12.5px; } .big2 .tr { height:6px; background:#1f2227; border-radius:3px; margin:10px 0 8px; overflow:hidden; } .big2 .tr i { display:block; height:100%; background:var(--hot); }
   #i-map svg { width:100%; height:auto; display:block; border-radius:6px; background:#0e1013; }
   table.rep { width:100%; border-collapse:collapse; font-size:13.5px; } table.rep th { text-align:left; color:var(--dim); font-weight:500; font-size:12.5px; padding:6px 10px 8px 0; } table.rep td { padding:9px 10px 9px 0; border-top:1px solid #1f2227; vertical-align:top; overflow-wrap:anywhere; } table.rep td:nth-child(2) { font-weight:700; color:var(--hot); white-space:nowrap; } table.rep code { font-size:12px; color:var(--dim); } table.rep a { color:var(--ink); white-space:nowrap; }
-  #finding { display:none; } .hand .facts { grid-template-columns:repeat(4,1fr); } @media (max-width:700px) { .hand .facts { grid-template-columns:1fr 1fr; } table.rep th:nth-child(3), table.rep td:nth-child(3) { display:none; } }
+  #finding { display:none; } details.more { margin-top:8px; } details.more > summary { cursor:pointer; color:var(--dim); font-size:14px; padding:12px 0; } details.more[open] > summary { margin-bottom:10px; } .hand .facts { grid-template-columns:repeat(4,1fr); } @media (max-width:700px) { .hand .facts { grid-template-columns:1fr 1fr; } table.rep th:nth-child(3), table.rep td:nth-child(3) { display:none; } }
   .facts { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; } .facts b { display:block; font-size:26px; font-weight:700; letter-spacing:-.02em; } .facts span { color:var(--dim); font-size:12.5px; }
 </style>
 <script>
@@ -230,7 +230,7 @@ ds = LeRobotDataset("local/gremlin_guardian",
     const k = (...kinds) => rows.filter((r) => kinds.includes(r.kind)).length;
     const alone = k("clean", "policy_failed"), aloneFail = k("policy_failed"), fair = k("break", "recovered"), broke = k("break");
     $("i-rate").innerHTML = `<div class="big2"><div><b>${pct(aloneFail, alone)}%</b><div class="tr"><i style="width:${pct(aloneFail, alone)}%;background:var(--dim)"></i></div><span>fails with no attack (${n(aloneFail)} of ${n(alone)} runs)</span></div><div><b style="color:var(--hot)">${pct(broke, fair)}%</b><div class="tr"><i style="width:${pct(broke, fair)}%"></i></div><span>fails after a fair attack (${broke} of ${fair} runs)</span></div></div>`;
-    $("i-rate-cap").textContent = fair < 30 ? `Only ${fair} fair attacks so far, so the second number is a first signal, not a measurement.` : "";
+    $("i-rate-cap").textContent = fair < 30 ? `Only ${fair} fair attacks so far.` : "";
     const attacked = rows.filter((r) => r.attacks.length && ["break", "recovered"].includes(r.kind));
     $("i-phase").innerHTML = PH.map(([lim, name], i) => { const g = attacked.filter((r) => r.attacks[0].step < lim && r.attacks[0].step >= (i ? PH[i - 1][0] : 0)); return row(name, g.filter((r) => r.kind === "break").length, g.length); }).join("");
     const W = 400, H = 240, px = (x) => (x + 0.5) * W, py = (y) => (0.8 - y) * W;
@@ -243,7 +243,7 @@ ds = LeRobotDataset("local/gremlin_guardian",
     const hz = {}; car.filter((r) => r.hazard && r.kind === "break").forEach((r) => { const h = hz[r.hazard] ||= { c: 0, dt: [] }; h.c++; h.dt.push((r.step - r.attacks[0].step) / r.fps); });
     const crashes = car.filter((r) => r.kind === "break").length, med = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
     $("i-haz").innerHTML = Object.entries(hz).sort((a, b) => b[1].c - a[1].c).map(([h, v]) => `<div class="row"><span>${esc(h)}</span><div class="tr"><i style="width:${pct(v.c, crashes)}%"></i></div><span>${v.c}, in ${med(v.dt).toFixed(1)} s</span></div>`).join("") || `<p class="cap">No car data.</p>`;
-    $("i-haz-cap").textContent = car.length ? `${crashes} saved crashes after a hazard. The time is the median from the hazard to the crash. ${car.filter((r) => r.kind === "policy_failed").length} more crashes had no hazard. The car game saves crashes only, so it has no failure rate.` : "";
+    $("i-haz-cap").textContent = car.length ? `Crashes, and the median time from hazard to crash.` : "";
     const phase = (s) => PH.find(([lim]) => s < lim)[1], zone = (x) => (x < 0.05 ? "dropped left" : x < 0.2 ? "dropped centre" : "dropped right");
     const modes = {};
     attacked.forEach((r) => { const a = r.attacks[0], p = a.drop || [a.x, a.y], key = `Cube moved ${phase(a.step)}, ${zone(p[0])}`, m = modes[key] ||= { b: 0, t: 0, ex: null, st: {} }; m.t++; if (r.kind === "break") { m.b++; m.ex = r; m.st[r.stage_reached] = (m.st[r.stage_reached] || 0) + 1; } });
@@ -252,7 +252,7 @@ ds = LeRobotDataset("local/gremlin_guardian",
     $("r-car").innerHTML = Object.entries(hz).sort((a, b) => b[1].c - a[1].c).map(([h, v]) => { const all = car.filter((r) => r.hazard === h && r.kind === "break"), ex = all.filter((r) => r.isaac).pop() || all[all.length - 1], a = ex.attacks[0]; return `<tr><td>${esc(h)}</td><td>${v.c}</td><td>${med(v.dt).toFixed(1)} s (median)</td><td><code>seed ${ex.seed}, ${esc(a.type)} at step ${a.step}, policy ${esc(ex.model)}</code></td><td><a href="/recordings#${ex.id}">Watch car run ${ex.n + 1}</a>${ex.isaac ? " in Isaac Sim" : ""}</td></tr>`; }).join("") || `<tr><td colspan="5">No car data.</td></tr>`;
     $("r-hand").innerHTML = `<div><b>${broke}</b><span>arm tests that replay a break</span></div><div><b>${crashes}</b><span>driving tests that replay a crash</span></div><div><b>${n(frames)}</b><span>frames in the LeRobot dataset</span></div><div><b>${n(gf)}</b><span>recovery frames from guardians</span></div>`;
     const worst = PH.map(([lim, name], i) => { const g = attacked.filter((r) => r.attacks[0].step < lim && r.attacks[0].step >= (i ? PH[i - 1][0] : 0)); return [name, g.filter((r) => r.kind === "break").length, g.length]; }).filter((x) => x[2]).sort((a, b) => b[1] - a[1])[0];
-    $("i-lead").innerHTML = `The arm policy fails <b>${pct(aloneFail, alone)}%</b> of the time with no attack and <b>${pct(broke, fair)}%</b> of the time after a fair attack.` + (worst ? ` Most breaks came from moving the cube ${esc(worst[0])} (${worst[1]} of ${worst[2]}).` : "") + ` The dataset holds ${n(rows.length)} arm runs (${Math.round(frames / 3000)} minutes) and ${car.length} saved driving tests.`;
+    $("i-lead").innerHTML = `The arm policy fails <b>${pct(aloneFail, alone)}%</b> of the time with no attack and <b>${pct(broke, fair)}%</b> of the time after a fair attack.` + (worst ? ` Most breaks came from moving the cube ${esc(worst[0])} (${worst[1]} of ${worst[2]}).` : "") + "";
   }
   load(); setInterval(load, 10000);
 }

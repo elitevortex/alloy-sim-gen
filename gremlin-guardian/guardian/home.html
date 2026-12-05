@@ -34,7 +34,8 @@
   #flash { right:0; bottom:44px; text-align:right; font-size:14px; color:var(--dim); max-width:22em; opacity:0; transition:opacity .3s; }
   #flash.on { opacity:1; } #flash b { display:block; color:var(--ink); font-weight:500; font-size:20px; letter-spacing:-.02em; }
 
-  main { max-width:1000px; }
+  main { max-width:none; }
+  @media (min-width:900px) { section { display:grid; grid-template-columns:minmax(10em,1fr) 3fr; column-gap:40px; } section > h2 { grid-column:1; grid-row:1 / span 20; margin:0; padding-top:22px; } section > :not(h2) { grid-column:2; } #tally { max-width:none; padding-top:16px; } }
   section { padding-top:120px; }
   h2 { font-size:14px; font-weight:400; color:var(--dim); margin-bottom:28px; }
   ol { list-style:none; padding:0; counter-reset:n; }
@@ -45,7 +46,7 @@
   #tally b { font-weight:500; color:var(--hot); }
   .list a { display:grid; grid-template-columns:minmax(9em,14em) 1fr; gap:20px; padding:16px 0; border-top:1px solid var(--line); }
   .list b { font-weight:500; } .list span { color:var(--dim); }
-  footer { padding-top:120px; padding-bottom:48px; color:var(--dim); font-size:13px; max-width:1000px; }
+  footer { padding-top:120px; padding-bottom:48px; color:var(--dim); font-size:13px; }
   footer p + p { margin-top:6px; }
 
   @media (max-width:700px) {
@@ -67,7 +68,7 @@
   <div class="copy pad">
     <div class="live" id="livetxt">Live simulation</div>
     <h1>Break the robot.</h1>
-    <p>A real robot policy is running behind this text. Drag the red cube. If the robot fails, your attack becomes a test.</p>
+    <p>Drag the red cube. If the robot fails, your attack becomes a test.</p>
     <div class="go"><a class="btn" href="/play">Play</a><a href="/car">Try it on a car</a></div>
   </div>
   <div id="flash" class="pad"><b></b><span></span></div>
@@ -77,9 +78,9 @@
   <section>
     <h2>How it works</h2>
     <ol>
-      <li><div>Break it. <span>Move the cube while the robot works. A fair break scores 150. A new kind of failure scores 250.</span></div></li>
-      <li><div>Rescue it. <span>Take over the arm and finish the job. The recording becomes a recovery demo.</span></div></li>
-      <li><div>Export it. <span>Every run goes into a LeRobot dataset and a list of tests that replay each break.</span></div></li>
+      <li><div>Break it. <span>Move the cube while the robot works.</span></div></li>
+      <li><div>Rescue it. <span>Take over the arm and finish the job.</span></div></li>
+      <li><div>Export it. <span>Every run becomes training data and a test.</span></div></li>
     </ol>
   </section>
 
@@ -90,18 +91,17 @@
 
   <section class="list">
     <h2>Go to</h2>
-    <a href="/play"><b>Arm game</b><span>Two arms pass a cube. You move the cube.</span></a>
-    <a href="/car"><b>Driver game</b><span>The same idea on a self-driving car.</span></a>
-    <a href="/recordings"><b>Recordings</b><span>Watch any run again, with the attack marked.</span></a>
-    <a href="/data"><b>Data</b><span>The dataset, the tests and the download.</span></a>
-    <a href="/host"><b>Host dashboard</b><span>Traps, rejections, breaks and kinds of failure.</span></a>
-    <a href="https://github.com/elitevortex/alloy-sim-gen"><b>Source</b><span>github.com/elitevortex/alloy-sim-gen</span></a>
+    <a href="/play"><b>Arm game</b></a>
+    <a href="/car"><b>Driver game</b></a>
+    <a href="/recordings"><b>Recordings</b></a>
+    <a href="/data"><b>Data</b><span>The failure report and the export.</span></a>
+    <a href="/host"><b>Host dashboard</b></a>
+    <a href="https://github.com/elitevortex/alloy-sim-gen"><b>Source</b></a>
   </section>
 </main>
 
 <footer class="pad">
-  <p>Real: the ACT policy, the MuJoCo physics, the driving policy. Mocked: the rescue is a scripted expert with a magnet grasp.</p>
-  <p>Alloy Robotics and OpenAI Physical AI Hackathon, 5 December 2026.</p>
+  <p>Real: both policies and the physics. Mocked: the arm rescue is a scripted expert with a magnet grasp.</p>
 </footer>
 
 <script>
