@@ -167,7 +167,7 @@ controls.enableDamping = true;
 controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_ROTATE };  // one finger plays, two fingers move the camera
 const TOUCH = matchMedia("(pointer:coarse)").matches;
 const EMBED = new URLSearchParams(location.search).has("embed");
-if (EMBED) { document.body.classList.add("embed"); addEventListener("wheel", (e) => parent.postMessage({ gg: "wheel", dy: e.deltaY }, "*"), { passive: true }); controls.enableZoom = false; controls.autoRotate = !matchMedia("(prefers-reduced-motion:reduce)").matches; controls.autoRotateSpeed = 0.5; }
+if (EMBED) { document.body.classList.add("embed"); addEventListener("wheel", (e) => parent.postMessage({ gg: "wheel", dy: e.deltaY }, "*"), { passive: true }); controls.enableZoom = false; }
 
 scene.add(new THREE.HemisphereLight(0xeef3ff, 0x14171c, 0.6));
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
