@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Host · Gremlin & Guardian</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<style>
+  h1 { font-size:clamp(30px,4vw,44px); letter-spacing:-.03em; font-weight:700; margin:18px 0 6px; }
+  .sub { color:var(--dim); max-width:70ch; }
+  .nums { display:grid; grid-template-columns:repeat(4,1fr); gap:24px; margin:40px 0 18px; }
+  .nums b { display:block; font-size:clamp(44px,7vw,92px); font-weight:700; letter-spacing:-.04em; line-height:1; }
+  .nums span { color:var(--dim); font-size:14px; }
+  #line { font-size:clamp(18px,2vw,24px); letter-spacing:-.01em; max-width:38em; margin-bottom:64px; }
+  h2 { font-size:22px; letter-spacing:-.02em; margin:0 0 4px; }
+  .cols { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:56px; align-items:start; }
+  table { border-collapse:separate; border-spacing:6px; width:100%; margin:14px 0 0 -6px; table-layout:fixed; }
+  th { font-weight:500; color:var(--dim); font-size:13px; text-align:left; padding:4px 6px; }
+  td { height:68px; border-radius:10px; background:#ffffff08; text-align:center; font-size:22px; font-weight:700; color:var(--faint); transition:background .4s, color .4s; }
+  td.hit { color:#0e1013; }
+  #recent { list-style:none; padding:0; margin:14px 0 0; display:flex; flex-direction:column; gap:2px; }
+  #recent a { display:grid; grid-template-columns:6.5em 1fr auto; gap:12px; padding:9px 0; text-decoration:none; font-size:14px; align-items:baseline; }
+  #recent a:hover .t { color:var(--ink); } #recent b { font-weight:600; } #recent .t { color:var(--dim); } #recent .p { color:var(--faint); font-size:13px; }
+  .rejected { color:var(--dim); }
+  #scores { margin-top:36px; } #scores div { display:flex; justify-content:space-between; padding:7px 0; font-size:15px; } #scores div b { font-weight:700; }
+  @media (max-width:800px) { .nums { grid-template-columns:1fr 1fr; } .cols { grid-template-columns:1fr; gap:40px; } td { height:52px; font-size:18px; } }
+</style>
+</head>
+<body>
+<nav>
+  <a class="brand" href="/"><span class="g">Gremlin</span> <span class="amp">&amp;</span> <span class="d">Guardian</span></a>
+  <a class="l" href="/play">Arm game</a>
+  <a class="l" href="/car">Driver game</a>
+  <a class="l" href="/recordings">Recordings</a>
+  <a class="l" href="/data">Data</a>
+  <a class="l on" href="/host">Host</a>
+</nav>
+<main>
+  <h1>Host dashboard</h1>
+  <p class="sub">What the crowd found. A trap counts only if it is fair: the cube must stay where the arm can reach it.</p>
+  <div class="nums">
+    <div><b id="n-traps">0</b><span>traps submitted</span></div>
+    <div><b id="n-rej" class="rejected">0</b><span>rejected as unavoidable</span></div>
+    <div><b id="n-breaks" class="g">0</b><span>fair breaks</span></div>
+    <div><b id="n-kinds" class="d">0</b><span>distinct kinds of failure</span></div>
+  </div>
+  <p id="line"></p>
+  <div class="cols">
+    <section>
+      <h2>Where the policy fails</h2>
+      <p class="sub">Each cell is one kind of failure: when the cube moved, and where it was dropped.</p>
+      <table id="grid"></table>
+    </section>
+    <section>
+      <h2>Latest traps</h2>
+      <ul id="recent"></ul>
+      <div id="scores"></div>
+    </section>
+  </div>
+</main>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const KINDS = { break: "Break", recovered: "Recovered", rejected: "Rejected", rescue: "Rescued", rescue_failed: "Rescue failed" };
+  async function load() {
+    let d; try { d = await (await fetch("/api/host")).json(); } catch { return; }
+    const kinds = Object.keys(d.types).length;
+    $("n-traps").textContent = d.traps; $("n-rej").textContent = d.rejected; $("n-breaks").textContent = d.breaks; $("n-kinds").textContent = kinds;
+    $("line").textContent = `Players submitted ${d.traps} traps. ${d.rejected} ${d.rejected === 1 ? 'was' : 'were'} rejected, and ${d.breaks} fair breaks found ${kinds} distinct kinds of failure.`;
+    const max = Math.max(1, ...Object.values(d.types));
+    $("grid").innerHTML = `<tr><th></th>${d.zones.map((z) => `<th>dropped ${esc(z)}</th>`).join("")}</tr>` + d.phases.map((p) => `<tr><th>${esc(p)}</th>${d.zones.map((z) => {
+      const n = d.types[`${p} / ${z}`] || 0;
+      return `<td class="${n ? "hit" : ""}" style="${n ? `background:color-mix(in oklab, var(--hot) ${Math.round(35 + 65 * n / max)}%, #262a30)` : ""}">${n || ""}</td>`;
+    }).join("")}</tr>`).join("");
+    $("recent").innerHTML = d.recent.map((r) => `<li><a href="/recordings#${r.id}"><b class="${esc(r.kind)}">${esc(KINDS[r.kind] || r.kind)}</b><span class="t">${esc(r.type)}</span><span class="p">${esc(r.player || "")}</span></a></li>`).join("");
+    const sc = Object.entries(d.scores).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    $("scores").innerHTML = sc.length ? `<h2>Scores</h2>` + sc.map(([n, s]) => `<div><span>${esc(n)}</span><b>${s}</b></div>`).join("") : "";
+  }
+  load(); setInterval(load, 3000);
+}
+</script>
+</body>
+</html>

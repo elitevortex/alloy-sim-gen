@@ -48,6 +48,13 @@
   .filters button { background:#1f2227; color:var(--ink); padding:6px 10px; font-weight:600; font-size:12px; }
   .filters button.on { background:var(--ink); color:var(--bg); }
   @media (max-width:980px) { .grid { grid-template-columns:1fr; } .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  :root { --ink:#e4e7ec; --dim:#858c96; --faint:#4e545d; --hot:#e9895a; --blue:#9cc0ea; --ok:#93d6b4;
+    --silver:linear-gradient(180deg,#ffffff 0%,#e3e6eb 34%,#9299a3 58%,#c9ced5 100%);
+    --copper:linear-gradient(180deg,#ffd9bf 0%,#f29a68 36%,#a9552c 62%,#e9895a 100%);
+    --steel:linear-gradient(180deg,#eef6ff 0%,#a9c9ee 36%,#567aa3 62%,#9cc0ea 100%);
+    --mint:linear-gradient(180deg,#eafff4 0%,#a6e2c4 36%,#4f9274 62%,#93d6b4 100%); }
+  .mt, h1 .g, h1 .d, #score b, #banner b, .brand .g, .brand .d, h2 { -webkit-background-clip:text; background-clip:text; color:transparent !important; background-image:var(--silver); }
+  h1 .g, .brand .g, #score .g b { background-image:var(--copper); } h1 .d, .brand .d, #score .d b { background-image:var(--steel); } #score .r b { background-image:var(--mint); }
 </style>
 </head>
 <body>
@@ -57,6 +64,7 @@
   <a class="l" href="/car">Driver game</a>
   <a class="l" href="/recordings">Recordings</a>
   <a class="l on" href="/data">Data</a>
+  <a class="l" href="/host">Host</a>
 </nav>
 <main>
   <h1 style="margin:18px 0 0">Data and export</h1>

@@ -221,6 +221,47 @@ def hand_back(player):
     broadcast_soon({"type": "event", "text": f"{player} handed control back to the policy"})
 
 
+BUDGET = 150  # steps a gremlin may hold the cube per run (3 s)
+FAIR_X, FAIR_Y = (-0.10, 0.34), (0.30, 0.70)  # where the right arm can still grasp
+PHASES = [(60, "before the reach"), (110, "at the grasp"), (180, "during the lift"), (10**9, "at the handover")]
+
+
+def failure_type(attack):
+    x = (attack.get("drop") or [attack["x"], attack["y"]])[0]
+    phase = next(name for limit, name in PHASES if attack["step"] < limit)
+    zone = "left" if x < 0.05 else "centre" if x < 0.2 else "right"
+    return f"{phase} / {zone}"
+
+
+def host_numbers():
+    rows = recorder.catalog()
+    traps = [r for r in rows if r["attacks"]]
+    breaks = [r for r in traps if r["kind"] == "break"]
+    types = {}
+    for r in breaks:
+        t = failure_type(r["attacks"][0]); types[t] = types.get(t, 0) + 1
+    recent = [{"id": r["id"], "kind": r["kind"], "player": r["attacks"][0].get("player"), "type": failure_type(r["attacks"][0]),
+               "time": r["time"]} for r in traps[-12:]][::-1]
+    return {"traps": len(traps), "rejected": sum(r["kind"] == "rejected" for r in traps), "breaks": len(breaks),
+            "recovered": sum(r["kind"] == "recovered" for r in traps), "types": types, "recent": recent,
+            "scores": game["stats"].get("scores", {}), "phases": [p[1] for p in PHASES], "zones": ["left", "centre", "right"]}
+
+
+def release(why=None):
+    if not game["drag"]:
+        return
+    x, y = game["drag"]
+    game["attacks"][-1:] and game["attacks"][-1].update(drop=game["drag"], drop_step=game["step"])
+    game["drag"] = None
+    if not (FAIR_X[0] <= x <= FAIR_X[1] and FAIR_Y[0] <= y <= FAIR_Y[1]) and game["mode"] == "POLICY":
+        game["rejected"] = True
+    elif why:
+        broadcast_soon({"type": "event", "text": why})
+
+
+game.update(hold=0, rejected=False, types=set(host_numbers()["types"]))
+
+
 def save_break(reason):
     record = {"seed": game["seed"], "attacks": game["attacks"], "reason": reason, "episode": game["episode"]}
     with (DATA / "breaks.jsonl").open("a") as f:
@@ -241,7 +282,7 @@ def save_rescue():
 def new_episode():
     game["episode"] += 1
     game["seed"] = int(np.random.randint(0, 100000))
-    game.update(step=0, mode="POLICY", attacks=[], rescued_by=None, rescue=[], drag=None, max=MAX_STEPS, snap=None, q_cmd=None, blend=None, magnet=None, rescue_done=False, traj=[])
+    game.update(step=0, mode="POLICY", attacks=[], rescued_by=None, rescue=[], drag=None, max=MAX_STEPS, snap=None, q_cmd=None, blend=None, magnet=None, rescue_done=False, traj=[], hold=0, rejected=False)
     game["guard"].update(xy=None, z=0.12, grip=GRIP_OPEN)
     obs, _ = env.reset(seed=game["seed"])
     global HOME_Q
@@ -253,6 +294,8 @@ def new_episode():
 def handle(msg, obs):
     kind, player = msg.get("type"), str(msg.get("player", "player"))[:20]
     box = physics.named.data.qpos["red_box_joint"]
+    if kind == "drag" and game["hold"] >= BUDGET:
+        return
     if kind == "drag":
         x, y = (float(msg["x"]), float(msg["y"])) if "x" in msg else table_point(float(msg["u"]) * 640, float(msg["v"]) * 480, 0.05)
         box[:3] = [x, y, 0.05]
@@ -260,9 +303,8 @@ def handle(msg, obs):
         if msg.get("start"):
             game["attacks"].append({"type": "grab", "player": player, "step": game["step"], "x": float(x), "y": float(y)})
         game["drag"] = (float(x), float(y))
-    elif kind == "release" and game["drag"]:
-        game["attacks"][-1:] and game["attacks"][-1].update(drop=game["drag"], drop_step=game["step"])
-        game["drag"] = None
+    elif kind == "release":
+        release()
     elif kind == "takeover" and game["mode"] == "POLICY":
         game["mode"] = "GUARDIAN"
         game["rescued_by"] = player
@@ -327,6 +369,10 @@ async def sim_loop():
         game["traj"].append((obs["pixels"]["top"], obs["agent_pos"].copy(), np.asarray(action, np.float32).copy(),
                              game["mode"] == "GUARDIAN"))
         if game["drag"]:
+            game["hold"] += 1
+            if game["hold"] >= BUDGET:
+                release("Budget spent. The cube is dropped.")
+        if game["drag"]:
             physics.named.data.qpos["red_box_joint"][:3] = [*game["drag"], 0.05]
             physics.named.data.qvel["red_box_joint"][:] = 0
         obs, reward, terminated, _, _ = env.step(action)
@@ -337,13 +383,17 @@ async def sim_loop():
         done_reason = None
         if game["rescue_done"] or ((terminated or reward >= 4) and physics.named.data.xpos["box"][2] > 0.08):
             done_reason = "success"
+        elif game["rejected"]:
+            done_reason = "rejected"
         elif game["step"] >= game["max"]:
             done_reason = "timeout"
         if done_reason:
             stats = game["stats"]
             stats["runs"] += 1
             attacked = bool(game["attacks"])
-            if done_reason == "success":
+            if done_reason == "rejected":
+                text, cls = "REJECTED: unavoidable. The cube was out of the arm's reach.", "fail"
+            elif done_reason == "success":
                 if game["rescued_by"]:
                     stats["rescues"] += 1
                     n = save_rescue()
@@ -356,7 +406,14 @@ async def sim_loop():
                 stats["breaks"] += 1
                 if attacked:
                     save_break(done_reason)
-                text, cls = ("RESCUE FAILED" if game["rescued_by"] else "BROKEN: you found a real failure (saved as a test)" if attacked
+                if attacked and not game["rescued_by"]:
+                    kind = failure_type(game["attacks"][0])
+                    new = kind not in game["types"]
+                    game["types"].add(kind)
+                    who = game["attacks"][0]["player"]
+                    scores = stats.setdefault("scores", {})
+                    scores[who] = scores.get(who, 0) + 150 + 100 * new
+                text, cls = (f"BREAK +{250 if new else 150}: {'new failure type, ' if new else ''}{kind}", "fail") if attacked and not game["rescued_by"] else ("RESCUE FAILED" if game["rescued_by"] else "BROKEN: you found a real failure (saved as a test)" if attacked
                              else "POLICY FAILED on its own"), "fail"
             recorder.record(game["traj"], success=done_reason == "success", seed=game["seed"], attacks=game["attacks"],
                             rescued_by=game["rescued_by"], stage=reward_best, reason=done_reason)
@@ -372,7 +429,7 @@ async def sim_loop():
             await broadcast(json.dumps({
                 "type": "frame", "img": img, "poses": poses_b64(), "episode": game["episode"],
                 "step": game["step"], "max": game["max"], "mode": game["mode"], "reward": int(reward_best),
-                "stats": game["stats"], "guard": game["guard"] if game["mode"] == "GUARDIAN" else None, "snap": game["snap"]["phase"] if game["snap"] else None,
+                "stats": game["stats"], "budget": 1 - game["hold"] / BUDGET, "guard": game["guard"] if game["mode"] == "GUARDIAN" else None, "snap": game["snap"]["phase"] if game["snap"] else None,
             }))
         while pending:
             await broadcast(json.dumps(pending.pop(0)))
@@ -396,6 +453,10 @@ async def scene(_):
 
 async def data_page(_):
     return web.FileResponse(HERE / "data.html")
+
+
+async def host_api(_):
+    return web.json_response(host_numbers())
 
 
 async def catalog_api(_):
@@ -465,6 +526,8 @@ app.router.add_get("/car", car)
 app.router.add_get("/recordings", lambda _: web.FileResponse(HERE / "recordings.html"))
 app.router.add_get(r"/api/episode/{id:\d+}.mp4", episode_video)
 app.router.add_get("/api/tests", tests_api)
+app.router.add_get("/api/host", host_api)
+app.router.add_get("/host", lambda _: web.FileResponse(HERE / "host.html"))
 app.router.add_static("/antioch/", HERE / "antioch_replay")
 app.router.add_static("/media/", HERE / "eli5")
 app.router.add_get("/site.css", lambda _: web.FileResponse(HERE / "site.css"))

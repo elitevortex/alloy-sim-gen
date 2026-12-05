@@ -4,7 +4,7 @@ body { background:var(--bg); color:var(--ink); font:15px/1.5 "Hanken Grotesk",ui
 a { color:inherit; }
 nav { display:flex; align-items:center; gap:28px; padding:22px max(4vw,20px); }
 nav .brand { font-size:17px; font-weight:700; letter-spacing:-.01em; text-decoration:none; margin-right:auto; white-space:nowrap; }
-.g { color:var(--hot); } .d { color:var(--blue); } .ok { color:var(--ok); } .amp { color:var(--faint); font-weight:400; }
+.ok { color:var(--ok); } .amp { color:var(--faint); font-weight:400; }
 nav a.l { color:var(--dim); text-decoration:none; font-weight:500; font-size:14px; white-space:nowrap; transition:color .2s; }
 nav a.l:hover, nav a.l.on { color:var(--ink); }
 main { max-width:1180px; margin:0 auto; padding:0 max(4vw,20px) 80px; }
@@ -18,6 +18,14 @@ code, pre { font-family:ui-monospace,Menlo,monospace; }
 @media (max-width:640px) { nav { gap:14px 18px; flex-wrap:wrap; padding:16px 20px; } nav .brand { flex-basis:100%; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 
-.metal { background:linear-gradient(180deg,#ffffff 0%,#dfe3e8 38%,#8f96a0 62%,#d3d8de 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
-.metal .g { background:linear-gradient(180deg,#ffb38f 0%,#ff6a3d 50%,#b8421c 72%,#ff8a5c 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
 nav .brand .amp { color:var(--faint); }
+
+/* metal type */
+:root { --ink:#e4e7ec; --dim:#858c96; --faint:#4e545d; --hot:#e9895a; --blue:#9cc0ea; --ok:#93d6b4;
+  --silver:linear-gradient(180deg,#ffffff 0%,#e3e6eb 34%,#9299a3 58%,#c9ced5 100%);
+  --copper:linear-gradient(180deg,#ffd9bf 0%,#f29a68 36%,#a9552c 62%,#e9895a 100%);
+  --steel:linear-gradient(180deg,#eef6ff 0%,#a9c9ee 36%,#567aa3 62%,#9cc0ea 100%); }
+h1, h2, .mt { background:var(--silver); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.g, .d { -webkit-background-clip:text; background-clip:text; color:transparent; }
+.g { background-image:var(--copper); } .d { background-image:var(--steel); }
+h1, h2 { padding-bottom:.08em; }

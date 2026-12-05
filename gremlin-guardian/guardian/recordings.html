@@ -37,6 +37,7 @@
   <a class="l" href="/car">Driver game</a>
   <a class="l on" href="/recordings">Recordings</a>
   <a class="l" href="/data">Data</a>
+  <a class="l" href="/host">Host</a>
 </nav>
 <main>
   <h1>Recordings</h1>
@@ -64,7 +65,7 @@
 {
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const KINDS = { break: "Broken", rescue: "Rescued", recovered: "Recovered", rescue_failed: "Rescue failed", policy_failed: "Failed alone", clean: "Clean run" };
+  const KINDS = { break: "Broken", rescue: "Rescued", recovered: "Recovered", rescue_failed: "Rescue failed", policy_failed: "Failed alone", rejected: "Rejected", clean: "Clean run" };
   const FILTERS = { key: ["Breaks and rescues", ["break", "rescue", "rescue_failed", "recovered"]], break: ["Broken", ["break"]], rescue: ["Rescued", ["rescue", "rescue_failed"]], recovered: ["Recovered", ["recovered"]], policy_failed: ["Failed alone", ["policy_failed"]], all: ["All runs", Object.keys(KINDS)] };
   let rows = [], filter = "key", cur = null;
   const v = $("v");

@@ -64,7 +64,7 @@ def record(frames, *, success, seed, attacks, rescued_by, stage, reason):
     if not frames:
         return
     flags = [f[3] for f in frames]
-    meta = {"kind": kind_of(success, bool(attacks), bool(rescued_by)), "success": success, "end": reason,
+    meta = {"kind": "rejected" if reason == "rejected" else kind_of(success, bool(attacks), bool(rescued_by)), "success": success, "end": reason,
             "seed": seed, "attacks": attacks, "rescued_by": rescued_by, "frames": len(frames),
             "stage_reached": STAGES[int(stage)], "intervention_frames": int(sum(flags)),
             "first_intervention": flags.index(True) if any(flags) else None,
