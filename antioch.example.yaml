@@ -13,8 +13,14 @@ services:
     sync:
       - source: sim
         target: /workspace/project/sim
+      - source: roomba
+        target: /workspace/project/roomba
 suites:
   smoke:
     description: Stock physics check; no organization assets needed
     select:
       - tags: [smoke]
+  roomba:
+    description: Replay every RoomBreaker robot-vacuum failure (roomba/scenarios/*.json) against each policy
+    select:
+      - tags: [roomba]
