@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gremlin & Guardian: Driver</title>
+<title>RoboCrack: Driver</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -100,6 +100,7 @@
   #again { align-self:flex-start; padding:8px 14px; border-radius:9px; font-weight:600; color:#0e1013; background:#eceef1; cursor:pointer; }
   main.replay #dock, main.replay #score, main.replay #who, main.replay #links, main.replay #note, main.replay #toasts, main.replay #isaac { display:none !important; }
   main.replay > canvas { pointer-events:none; }
+  #watch { font-size:12px; color:var(--blue); font-weight:600; text-underline-offset:3px; }
   #note { font-size:11px; color:var(--dim); line-height:1.4; }
 
   aside { position:fixed; top:0; right:0; bottom:0; width:min(400px,92vw); background:var(--panel); padding:28px; overflow:auto; transform:translateX(102%); transition:transform .4s var(--ease); box-shadow:-30px 0 80px #0009; user-select:text; z-index:5; }
@@ -148,7 +149,7 @@
   <div class="ui" id="vig"></div><div class="ui" id="slow"></div><div class="ui" id="flash"></div><div class="ui" id="fx"></div>
   <div class="ui" id="time"><i></i></div>
   <div class="ui" id="brand">
-    <h1><span class="g">Gremlin</span> <span class="amp">&amp;</span> <span class="d">Guardian</span> <span class="sub">Driver</span></h1>
+    <h1><span class="g">Robo</span><span class="d">Crack</span></h1>
     <div id="who">Playing as <input id="name" value="player" maxlength="14" spellcheck="false" aria-label="Your name"></div>
   </div>
   <div class="ui" id="status">
@@ -169,6 +170,7 @@
     <div id="help"></div>
     <button id="again" hidden onclick="location.reload()">Play again</button>
     <div id="links"><button id="info">How it works</button><button id="restart">Restart<span class="kh"> (R)</span></button><button id="mute">Sound on<span class="kh"> (M)</span></button><button id="swap" hidden>Swap views (V)</button><button id="pv">Policy view</button></div>
+    <a id="watch" href="?room=shared" hidden>Watch the shared game with Isaac Sim</a>
     <div id="note">Real: the policy and the physics. Scripted: the attacks.</div>
   </div>
   <div class="ui" id="dock">
@@ -836,10 +838,12 @@ function render() {
 renderer.setAnimationLoop(render);
 
 // ---------- input ----------
-const REPLAY = new URLSearchParams(location.search).get("replay");  // ?replay=<n> plays saved case n with no controls
+const REPLAY = new URLSearchParams(location.search).get("replay"), SHARED = new URLSearchParams(location.search).get("room") === "shared";  // ?replay=<n> plays saved case n with no controls
 if (REPLAY !== null) stage.classList.add("replay");
 const tellParent = (step, end_step, ended) => { if (REPLAY !== null && parent !== window) parent.postMessage({ gg: "car_replay", step, end_step, ended }, "*"); };
-const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws${REPLAY !== null ? `?replay=${encodeURIComponent(REPLAY)}` : ""}`);
+const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws${REPLAY !== null ? `?replay=${encodeURIComponent(REPLAY)}` : SHARED ? "?room=shared" : ""}`);
+let inShared = false;  // the server says which room this socket is in; only the shared room has the Isaac Sim mirror
+document.addEventListener("visibilitychange", () => send({ type: "visible", on: !document.hidden }));
 const send = (o) => REPLAY === null && ws.readyState === 1 && ws.send(JSON.stringify({ player: $("name").value || "player", ...o }));
 let cost = { cone: 30, brake: 45, cutin: 60 }, energy = 0, energyMax = 100;
 const KINDS = ["cone", "brake", "cutin", "works", "stall", "tyre", "wrongway", "surprise", "trex", "triplet"];
@@ -959,6 +963,7 @@ ws.onmessage = (e) => {
   if (m.type === "attack") tone(m.attack === "cone" ? 300 : 160, 0.18, "sawtooth", 0.1, m.attack === "cone" ? 120 : 70);
   if (m.type === "denied") { tone(110, 0.12, "square", 0.08); const en = $("energy"); en.classList.add("no"); setTimeout(() => en.classList.remove("no"), 160); if (m.why) banner("No car close enough ahead to brake-check"); }
   if (m.type === "verdict") verdict(m.result, m.attack);
+  if (m.type === "room") { inShared = m.room === "shared"; $("watch").hidden = inShared || REPLAY !== null; if (m.full) toast("All private games are in use. You are in the shared game."); }
   if (m.type === "replay_end") { tellParent(m.step ?? 0, m.end_step ?? 0, true); $("again").hidden = false; if (m.error) $("help").textContent = `Saved test ${+REPLAY + 1} does not exist`; }
   if (m.type === "event") { feed(m.text, m.cls || ""); toast(m.text); }
   if (m.type === "result" && m.text) { banner(m.text); feed(`run ${m.episode}: ${m.text}`, m.cls); }
@@ -968,6 +973,7 @@ let miss = 0;
 (async function isaacLoop() {
   for (;;) {
     try {
+      if (!inShared) { await new Promise((f) => setTimeout(f, 1000)); continue; }
       const r = await fetch("/isaac.jpg", { cache: "no-store" });
       if (r.status === 200) { const u = URL.createObjectURL(await r.blob()), img = $("isaacimg"), old = img.src; img.src = u; if (old) URL.revokeObjectURL(old); $("isaac").hidden = $("swap").hidden = false; miss = 0; await new Promise((f) => setTimeout(f, 50)); }
       else { if (++miss > 10) { $("isaac").hidden = $("swap").hidden = true; setSwap(false); } await new Promise((f) => setTimeout(f, 1000)); }  // keep the last picture through short gaps
