@@ -6,7 +6,7 @@
 - If user's ideas are wrong, incorrect, only partially correct, or partially incorrect, you must correct them and inform of a more optimal strategy to approach their problem. You MUST stop user from proceeding with a sub-optimal idea. Clarify user's intentions if you are unsure of what they are trying to do.
 - Be surgical with changes to code. When editing existing code, if you notice unrelated dead code, mention it. -->
 
-## Remember
+# Remember
 
 - No sycophancy. State material uncertainty explicitly and locally; do not hide it behind vague hedging or false certainty. Ask only when the answer would change what you do.
 - Do not blindly accept the prompt's premises. Validate material claims and proposed approaches against available evidence or first principles; agree, disagree, or qualify them accordingly. Do not proceed on a materially false premise.
@@ -19,13 +19,13 @@
 
 ## Durable project context
 
-#### Read
+### Read
 
 - Treat repository artifacts as the durable source of cross-session context; do not assume access to prior conversations.
 - Before substantive work, read `docs/context/INDEX.md` if present and open only the entries relevant to the task. Then inspect the task-relevant documentation, code, tests, data, configuration, decisions, and Git state. Prefer targeted inspection over exhaustive scanning.
 - Verify inherited claims when their dependencies may have changed. Distinguish verified facts from assumptions and open questions.
 
-#### Where knowledge lives
+### Where knowledge lives
 
 - Keep this file limited to stable repository-wide instructions and pointers.
 - `docs/context/INDEX.md` is a routing index — one line per workstream, pointing to its context file. Not a diary or task tracker. If content of a given workstream has evolved significantly from the line in `INDEX.md`, you should update it accordingly.
@@ -36,7 +36,7 @@
 - Write to it when the picture changes — something is ruled out, a result is surprising, an assumption breaks, a direction is chosen. Write then, not from memory later; compaction destroys the specifics.
 - Rewrite in place before ending substantive work on that workstream, as a backstop for what was not captured during the session.
 
-#### What to preserve
+### What to preserve
 
 - Preserve non-obvious findings, decisions and rationale, important assumptions, failed approaches and their lessons, unresolved risks, reproduction details, and what is needed to resume — especially small items that would otherwise be lost to compaction. Link to evidence.
 - For consequential or change-sensitive claims, record enough provenance to judge validity; do not add provenance mechanically.
@@ -46,14 +46,14 @@
 - Retain bulky outputs only when authoritative, costly, or non-deterministic to reproduce; otherwise record how to regenerate them.
 - Never store secrets or credentials. Preserve conclusions, evidence, assumptions, and concise rationale — not raw transcripts or hidden chain-of-thought.
 
-#### Memories
+### Memories
 
 - Use memory for continuity, not validation. My previous beliefs, enthusiasm and methodological choices are not evidence that an approach is correct or preferable. Preserve the scope and uncertainty of earlier conclusions. When evaluating research, assess alternatives on their merits and challenge prior decisions when warranted.
 
-#### Parallel work
+### Parallel work
 
 - Assign ownership of shared context files or separate them by workstream. Agents without ownership return concise findings and evidence for integration.
 
-#### Cluster operations
+### Cluster operations
 
 - Read HPC.md before changing, synchronising, or submitting work.

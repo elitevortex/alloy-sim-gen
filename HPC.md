@@ -44,6 +44,7 @@ uv run antioch scenario download RUN_ID          # export results
 
 - `--detach` is the other async option; `--session SESSION_ID` reuses an existing session. Flags are from Discord and not yet tested by us; check `uv run antioch <cmd> --help`.
 - Inspect a run in the console under **Scenarios** by its run ID. The first build and startup take a few minutes.
+- Verified 2026-12-05 (`falling_cube` passed in 21.8 s after about 2 min waiting for a session): `whoami` reports **max parallel sessions 1**. After a `--no-stream` run, the session stays idle and is retired automatically about 5 min later (`antioch session list` shows when). Release it sooner if a teammate is waiting.
 - Scenarios live in `sim/` (`scenario_paths` and the sync list in `antioch.example.yaml`). Only `sim/` is synced to the GPU; code elsewhere must be added to the sync list. Keep simulator imports inside scenario functions, or local discovery breaks.
 
 ## Repo layout and versions
