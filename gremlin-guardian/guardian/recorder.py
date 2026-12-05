@@ -2,6 +2,8 @@
 
 import json
 import queue
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -27,14 +29,20 @@ def _next_id() -> int:
     return len(catalog())
 
 
+_PACK = ("import sys, os, numpy as np; raw, out = sys.argv[1:3]; d = np.load(raw); "
+         "np.savez_compressed(out, **{k: d[k] for k in d.files}); os.remove(raw)")
+
+
 def _writer():
+    """Compression runs in a low-priority child process, so it never steals time from the 50 Hz sim loop."""
     next_id = _next_id()
     while True:
         frames, meta = _jobs.get()
         name = f"ep_{next_id:05d}.npz"
-        np.savez_compressed(EPISODES / name,
-                            top=np.stack([f[0] for f in frames]), state=np.stack([f[1] for f in frames]),
-                            action=np.stack([f[2] for f in frames]), intervention=np.array([f[3] for f in frames]))
+        raw = EPISODES / f".raw_{next_id:05d}.npz"
+        np.savez(raw, top=np.stack([f[0] for f in frames]), state=np.stack([f[1] for f in frames]),
+                 action=np.stack([f[2] for f in frames]), intervention=np.array([f[3] for f in frames]))
+        subprocess.run(["nice", "-n", "19", sys.executable, "-c", _PACK, str(raw), str(EPISODES / name)], check=False)
         with CATALOG.open("a") as fh:
             fh.write(json.dumps({"id": next_id, "file": f"episodes/{name}", **meta}) + "\n")
         next_id += 1
