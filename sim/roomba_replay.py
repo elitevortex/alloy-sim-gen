@@ -136,18 +136,18 @@ def replay_vacuum_failure(
         import time as _t
 
         t0 = _t.time()
-        for _ in range(120):
+        while True:  # deadline in wall time, not render count: the first RTX frame arrives asynchronously
             world.step(render=True)
             cam_stats["warmup"] += 1
             rgb = _rgb(iso_cam)
             if rgb is not None:
                 stills["start"] = rgb
                 break
-            if cam_stats["warmup"] % 10 == 0:
+            _t.sleep(0.05)
+            if cam_stats["warmup"] % 100 == 0:
                 print(f"[roombreaker] warm-up {cam_stats['warmup']} renders, {_t.time() - t0:.0f}s", flush=True)
-            if _t.time() - t0 > 90:
-                print("[roombreaker] warm-up timed out; continuing without isaac frames", flush=True)
-                iso_cam = None
+            if _t.time() - t0 > 600:  # a fresh session compiles RTX shaders first (observed ~5 min); keep the camera
+                print("[roombreaker] warm-up still waiting after 10 min; continuing, frames may arrive later", flush=True)
                 break
         print(f"[roombreaker] isaac camera warm-up: {cam_stats['warmup']} renders, frame={'start' in stills}")
     print("[roombreaker] replay loop starting", flush=True)
