@@ -7,11 +7,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#100f0d; --panel:#1a1815; --ink:#f4efe6; --dim:#9a9388; --faint:#5d574e; --hot:#ff6a3d; --ok:#4cc27a; --blue:#58a9ff; --ease:cubic-bezier(.2,.8,.2,1); }
+  :root { --bg:#0b0c0e; --panel:#15171b; --ink:#eceef1; --dim:#8b929b; --faint:#555c66; --hot:#ff6a3d; --ok:#4cc27a; --blue:#58a9ff; --ease:cubic-bezier(.2,.8,.2,1); }
   * { box-sizing:border-box; margin:0; min-width:0; }
   html, body { overscroll-behavior:none; }
   body { -webkit-user-select:none; -webkit-touch-callout:none; background:var(--bg); color:var(--ink); font:14px/1.45 "Hanken Grotesk",ui-sans-serif,system-ui,sans-serif; height:100dvh; overflow:hidden; user-select:none; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; }
-  main { position:fixed; inset:0; background:radial-gradient(ellipse 70% 60% at 50% 45%, #2a2621 0%, #171512 55%, #0d0c0a 100%); }
+  main { position:fixed; inset:0; background:radial-gradient(ellipse 70% 60% at 50% 45%, #262a30 0%, #111316 55%, #07080a 100%); }
   canvas { display:block; width:100%; height:100%; touch-action:none; }
   .ui { position:absolute; pointer-events:none; }
   .ui > * { pointer-events:auto; }
@@ -44,19 +44,19 @@
   #score span { font-size:11.5px; color:var(--dim); }
   #score .g b { color:var(--hot); } #score .r b { color:var(--ok); } #score .d b { color:var(--blue); }
 
-  #banner { inset:0; display:grid; place-items:center; text-align:center; opacity:0; transform:translateY(10px); transition:opacity .35s var(--ease), transform .35s var(--ease); background:radial-gradient(ellipse 46% 30% at 50% 50%, #0d0c0acc 0%, #0d0c0a00 100%); }
+  #banner { inset:0; display:grid; place-items:center; text-align:center; opacity:0; transform:translateY(10px); transition:opacity .35s var(--ease), transform .35s var(--ease); background:radial-gradient(ellipse 46% 30% at 50% 50%, #07080acc 0%, #07080a00 100%); }
   #banner.show { opacity:1; transform:none; }
   #banner b { display:block; font-size:clamp(40px,6vw,72px); font-weight:700; letter-spacing:-.03em; line-height:1; }
   #banner span { display:block; margin-top:12px; font-size:16px; color:var(--ink); opacity:.85; }
   .win b, .win { color:var(--ok); } .fail b, .fail { color:var(--hot); } .rescue b, .rescue { color:var(--blue); }
 
-  #dock { bottom:26px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:16px; background:#1a1815f2; border-radius:14px; padding:8px 8px 8px 18px; box-shadow:0 12px 40px #0008; max-width:calc(100vw - 560px); }
+  #dock { bottom:26px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:16px; background:#15171bf2; border-radius:14px; padding:8px 8px 8px 18px; box-shadow:0 12px 40px #0008; max-width:calc(100vw - 560px); }
   #help { color:var(--dim); font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #help b { color:var(--ink); font-weight:600; }
   button { font:inherit; border:0; cursor:pointer; }
-  #take { flex:none; display:flex; align-items:center; gap:10px; padding:10px 12px 10px 16px; border-radius:9px; font-weight:600; background:var(--ink); color:#14120f; transition:transform .12s var(--ease), background .2s; }
-  #take:hover { background:#fff; } #take:active { transform:scale(.97); }
+  #take { flex:none; display:flex; align-items:center; gap:10px; padding:10px 12px 10px 16px; border-radius:9px; font-weight:600; background:var(--ink); color:#0e1013; transition:transform .12s var(--ease), background .2s; }
+  #take { background:linear-gradient(180deg,#fafbfc,#aab0b9); box-shadow:inset 0 1px 0 #fff, 0 1px 0 #0008; } #take:hover { filter:brightness(1.08); } #take:active { transform:scale(.97); }
   #take.back { background:var(--blue); }
-  kbd { font:600 11px ui-monospace,Menlo,monospace; padding:2px 6px; border-radius:5px; background:#14120f1f; }
+  kbd { font:600 11px ui-monospace,Menlo,monospace; padding:2px 6px; border-radius:5px; background:#0e10131f; }
   aside kbd { background:#ffffff1a; color:var(--ink); }
 
   #eye { right:26px; bottom:26px; width:208px; } #eye img { display:block; width:100%; aspect-ratio:4/3; border-radius:10px; background:#000; }
@@ -73,7 +73,7 @@
   aside.open { transform:none; }
   aside h2 { font-size:22px; font-weight:700; letter-spacing:-.02em; margin-bottom:20px; }
   aside h3 { font-size:14px; font-weight:700; margin:22px 0 6px; } aside h3.g { color:var(--hot); } aside h3.d { color:var(--blue); }
-  aside p { color:#cfc8bc; font-size:13.5px; } aside p + p { margin-top:8px; }
+  aside p { color:#c2c8cf; font-size:13.5px; } aside p + p { margin-top:8px; }
   #close { position:absolute; top:22px; right:22px; background:#ffffff14; color:var(--ink); width:30px; height:30px; border-radius:8px; font-size:16px; line-height:1; }
   #feed { display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:var(--dim); }
   @media (max-width:1000px) { #dock { max-width:calc(100vw - 52px); } #eye { bottom:96px; width:150px; } #left { bottom:96px; } }
@@ -162,16 +162,16 @@ const TOUCH = matchMedia("(pointer:coarse)").matches;
 const EMBED = new URLSearchParams(location.search).has("embed");
 if (EMBED) { document.body.classList.add("embed"); controls.enableZoom = false; controls.autoRotate = !matchMedia("(prefers-reduced-motion:reduce)").matches; controls.autoRotateSpeed = 0.5; }
 
-scene.add(new THREE.HemisphereLight(0xfff4e6, 0x2a241c, 0.6));
-const sun = new THREE.DirectionalLight(0xfff1dc, 2.2);
+scene.add(new THREE.HemisphereLight(0xeef3ff, 0x14171c, 0.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.position.set(-0.6, -0.2, 1.6); sun.target.position.set(0, 0.5, 0); scene.add(sun, sun.target);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.radius = 4;
 Object.assign(sun.shadow.camera, { left: -0.9, right: 0.9, top: 0.9, bottom: -0.9, near: 0.1, far: 4 });
 
 const mat = {
-  table: new THREE.MeshStandardMaterial({ color: 0x3a342e, roughness: 0.92 }),
-  link: new THREE.MeshStandardMaterial({ color: 0xc7cbd1, metalness: 0.55, roughness: 0.38 }),
-  dark: new THREE.MeshStandardMaterial({ color: 0x222326, metalness: 0.3, roughness: 0.5 }),
+  table: new THREE.MeshStandardMaterial({ color: 0x2a2e34, metalness: 0.85, roughness: 0.42 }),
+  link: new THREE.MeshStandardMaterial({ color: 0xd5d9df, metalness: 0.95, roughness: 0.22 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x1a1c20, metalness: 0.8, roughness: 0.35 }),
   box: new THREE.MeshStandardMaterial({ color: 0xe8401f, roughness: 0.4, emissive: 0xff5a2a, emissiveIntensity: 0 }),
 };
 const pick = (name) => name === "table" ? mat.table : name === "red_box" ? mat.box
