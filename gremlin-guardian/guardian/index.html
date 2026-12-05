@@ -4,67 +4,123 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gremlin & Guardian</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#15130f; --ink:#f1ece2; --dim:#8d867a; --hot:#ff5a2a; --ok:#3fbf6f; --blue:#4aa3ff; --line:#2a2620; }
-  * { box-sizing:border-box; margin:0; }
-  body { background:var(--bg); color:var(--ink); font:15px/1.4 ui-monospace,Menlo,monospace; height:100vh; user-select:none; display:grid; grid-template-columns:1fr 340px; overflow:hidden; }
-  main { position:relative; min-width:0; }
+  :root { --bg:#100f0d; --panel:#1a1815; --ink:#f4efe6; --dim:#9a9388; --faint:#5d574e; --hot:#ff6a3d; --ok:#4cc27a; --blue:#58a9ff; --ease:cubic-bezier(.2,.8,.2,1); }
+  * { box-sizing:border-box; margin:0; min-width:0; }
+  body { background:var(--bg); color:var(--ink); font:14px/1.45 "Hanken Grotesk",ui-sans-serif,system-ui,sans-serif; height:100vh; overflow:hidden; user-select:none; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; }
+  main { position:fixed; inset:0; background:radial-gradient(ellipse 70% 60% at 50% 45%, #2a2621 0%, #171512 55%, #0d0c0a 100%); }
   canvas { display:block; width:100%; height:100%; }
-  #hud { position:absolute; left:18px; right:18px; top:16px; display:flex; flex-direction:column; gap:10px; pointer-events:none; }
-  header { display:flex; justify-content:space-between; align-items:baseline; }
-  h1 { font-size:26px; letter-spacing:-.02em; } h1 .g { color:var(--hot); } h1 .d { color:var(--blue); }
-  #meta { color:var(--dim); font-size:13px; }
-  #stages { display:flex; gap:6px; }
-  #stages div { flex:1; padding:7px 0; text-align:center; font-size:12px; background:#1d1a16cc; color:var(--dim); border-radius:4px; }
-  #stages div.on { background:var(--ok); color:#000; font-weight:700; }
-  #time { height:4px; background:#1d1a16; border-radius:2px; overflow:hidden; } #time i { display:block; height:100%; background:var(--hot); width:0; }
-  #mode { align-self:center; padding:6px 14px; border-radius:99px; font-weight:800; font-size:13px; background:var(--ink); color:var(--bg); }
-  main.guardian #mode { background:var(--blue); }
-  #banner { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:46px; font-weight:900; text-align:center; opacity:0; pointer-events:none; transition:opacity .25s; text-shadow:0 2px 24px #000; padding:0 40px; }
-  #banner.show { opacity:1; }
-  #eye { position:absolute; right:16px; bottom:16px; width:224px; border-radius:6px; overflow:hidden; background:#000; pointer-events:none; }
-  #eye img { display:block; width:100%; aspect-ratio:4/3; }
-  #eye span { position:absolute; left:8px; top:6px; font-size:11px; color:#fff; text-shadow:0 1px 3px #000; }
-  #help { position:absolute; left:18px; bottom:16px; color:var(--dim); font-size:12px; pointer-events:none; }
-  aside { border-left:1px solid var(--line); padding:18px; display:flex; flex-direction:column; gap:14px; min-height:0; }
-  .label { color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.08em; margin-bottom:6px; }
-  .role { background:#1a1713; border-radius:8px; padding:12px; font-size:13px; }
-  .role b { display:block; font-size:15px; margin-bottom:4px; }
-  .role.g b { color:var(--hot); } .role.d b { color:var(--blue); }
-  kbd { background:#2a2620; padding:1px 5px; border-radius:3px; font-size:11px; }
-  button { width:100%; padding:12px; border-radius:6px; border:0; font:inherit; font-weight:800; cursor:pointer; background:var(--blue); color:#000; }
-  button.back { background:var(--ink); }
-  input { width:100%; background:#1d1a16; border:1px solid var(--line); color:var(--ink); padding:9px; font:inherit; border-radius:4px; }
-  #stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12px; color:var(--dim); }
-  #stats b { display:block; font-size:20px; color:var(--ink); }
-  #feed { flex:1; overflow:auto; display:flex; flex-direction:column; gap:5px; font-size:12px; min-height:0; }
-  #feed div { padding:6px 8px; background:#1a1713; border-radius:4px; }
-  .win { color:var(--ok); } .fail { color:var(--hot); } .rescue { color:var(--blue); }
+  .ui { position:absolute; pointer-events:none; }
+  .ui > * { pointer-events:auto; }
+
+  #time { top:0; left:0; right:0; height:2px; } #time i { display:block; height:100%; width:0; background:var(--hot); transition:background .3s; }
+  main.guardian #time i { background:var(--blue); }
+  #fx { inset:0; opacity:0; box-shadow:inset 0 0 180px 20px var(--hot); transition:opacity .5s var(--ease); }
+  #fx.attack { opacity:.28; transition-duration:.08s; }
+  main.guardian #fx { opacity:.2; box-shadow:inset 0 0 180px 20px var(--blue); }
+
+  #brand { top:22px; left:26px; }
+  h1 { font-size:17px; font-weight:700; letter-spacing:-.01em; } h1 .g { color:var(--hot); } h1 .d { color:var(--blue); } h1 .amp { color:var(--faint); font-weight:400; }
+  #who { margin-top:4px; color:var(--dim); font-size:12.5px; display:flex; gap:5px; align-items:center; }
+  #name { all:unset; color:var(--ink); font-weight:600; width:9ch; border-radius:4px; padding:1px 4px; margin-left:-1px; cursor:text; user-select:text; }
+  #name:hover, #name:focus { background:#ffffff14; }
+
+  #status { top:20px; left:50%; transform:translateX(-50%); width:min(420px,46vw); text-align:center; }
+  #mode { display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:14px; }
+  #mode::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--ink); transition:background .3s; }
+  main.guardian #mode::before { background:var(--blue); box-shadow:0 0 0 4px #58a9ff33; }
+  #stages { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin-top:12px; }
+  #stages div { font-size:12px; color:var(--faint); padding-top:8px; position:relative; transition:color .3s; }
+  #stages div::before { content:""; position:absolute; left:0; right:0; top:0; height:3px; border-radius:2px; background:#ffffff1c; transition:background .3s; }
+  #stages div.on { color:var(--ink); } #stages div.on::before { background:var(--ok); }
+  #meta { margin-top:8px; font-size:11.5px; color:var(--faint); }
+
+  #score { top:20px; right:26px; display:flex; gap:26px; text-align:right; }
+  #score b { display:block; font-size:28px; font-weight:700; line-height:1; letter-spacing:-.02em; transition:transform .35s var(--ease); }
+  #score b.pop { transform:scale(1.35); transition-duration:.05s; }
+  #score span { font-size:11.5px; color:var(--dim); }
+  #score .g b { color:var(--hot); } #score .r b { color:var(--ok); } #score .d b { color:var(--blue); }
+
+  #banner { inset:0; display:grid; place-items:center; text-align:center; opacity:0; transform:translateY(10px); transition:opacity .35s var(--ease), transform .35s var(--ease); background:radial-gradient(ellipse 46% 30% at 50% 50%, #0d0c0acc 0%, #0d0c0a00 100%); }
+  #banner.show { opacity:1; transform:none; }
+  #banner b { display:block; font-size:clamp(40px,6vw,72px); font-weight:700; letter-spacing:-.03em; line-height:1; }
+  #banner span { display:block; margin-top:12px; font-size:16px; color:var(--ink); opacity:.85; }
+  .win b, .win { color:var(--ok); } .fail b, .fail { color:var(--hot); } .rescue b, .rescue { color:var(--blue); }
+
+  #dock { bottom:26px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:16px; background:#1a1815f2; border-radius:14px; padding:8px 8px 8px 18px; box-shadow:0 12px 40px #0008; max-width:calc(100vw - 560px); }
+  #help { color:var(--dim); font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #help b { color:var(--ink); font-weight:600; }
+  button { font:inherit; border:0; cursor:pointer; }
+  #take { flex:none; display:flex; align-items:center; gap:10px; padding:10px 12px 10px 16px; border-radius:9px; font-weight:600; background:var(--ink); color:#14120f; transition:transform .12s var(--ease), background .2s; }
+  #take:hover { background:#fff; } #take:active { transform:scale(.97); }
+  #take.back { background:var(--blue); }
+  kbd { font:600 11px ui-monospace,Menlo,monospace; padding:2px 6px; border-radius:5px; background:#14120f1f; }
+  aside kbd { background:#ffffff1a; color:var(--ink); }
+
+  #eye { right:26px; bottom:26px; width:208px; } #eye img { display:block; width:100%; aspect-ratio:4/3; border-radius:10px; background:#000; }
+  #eye span { display:block; margin-top:7px; font-size:11.5px; color:var(--dim); text-align:right; }
+
+  #left { left:26px; bottom:26px; width:250px; display:flex; flex-direction:column; gap:12px; }
+  #toasts { display:flex; flex-direction:column-reverse; gap:6px; }
+  #toasts div { font-size:12.5px; color:var(--dim); animation:toast 7s var(--ease) forwards; }
+  @keyframes toast { 0% { opacity:0; transform:translateY(6px); } 6% { opacity:1; transform:none; } 80% { opacity:1; } 100% { opacity:0; } }
+  #links { display:flex; gap:16px; font-size:12.5px; } #links a, #links button { all:unset; cursor:pointer; color:var(--ink); font-weight:600; } #links a:hover, #links button:hover { color:#fff; text-decoration:underline; text-underline-offset:3px; }
+  #note { font-size:11px; color:var(--faint); line-height:1.4; }
+
+  aside { position:fixed; top:0; right:0; bottom:0; width:min(400px,92vw); background:var(--panel); padding:28px; overflow:auto; transform:translateX(102%); transition:transform .4s var(--ease); box-shadow:-30px 0 80px #0009; user-select:text; }
+  aside.open { transform:none; }
+  aside h2 { font-size:22px; font-weight:700; letter-spacing:-.02em; margin-bottom:20px; }
+  aside h3 { font-size:14px; font-weight:700; margin:22px 0 6px; } aside h3.g { color:var(--hot); } aside h3.d { color:var(--blue); }
+  aside p { color:#cfc8bc; font-size:13.5px; } aside p + p { margin-top:8px; }
+  #close { position:absolute; top:22px; right:22px; background:#ffffff14; color:var(--ink); width:30px; height:30px; border-radius:8px; font-size:16px; line-height:1; }
+  #feed { display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:var(--dim); }
+  @media (max-width:1000px) { #dock { max-width:calc(100vw - 52px); bottom:200px; } #status { top:76px; width:min(420px,90vw); } #score { gap:16px; } }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation-duration:.01s !important; } }
 </style>
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }</script>
 </head>
 <body>
 <main id="stage">
-  <div id="hud">
-    <header><h1><span class="g">Gremlin</span> &amp; <span class="d">Guardian</span></h1><div id="meta">loading sim...</div></header>
-    <div id="stages"><div>touch</div><div>lift</div><div>handover</div><div>success</div></div>
-    <div id="time"><i></i></div>
-    <div id="mode">POLICY DRIVING</div>
+  <div class="ui" id="fx"></div>
+  <div class="ui" id="time"><i></i></div>
+  <div class="ui" id="brand">
+    <h1><span class="g">Gremlin</span> <span class="amp">&amp;</span> <span class="d">Guardian</span></h1>
+    <div id="who">Playing as <input id="name" value="player" maxlength="14" spellcheck="false" aria-label="Your name"></div>
   </div>
-  <div id="banner"></div>
-  <div id="eye"><img id="eyeimg" alt=""><span>what the policy sees</span></div>
-  <div id="help">left-drag the red cube · right-drag to orbit</div>
+  <div class="ui" id="status">
+    <div id="mode">Connecting to the sim</div>
+    <div id="stages"><div>Touch</div><div>Lift</div><div>Handover</div><div>Done</div></div>
+    <div id="meta"></div>
+  </div>
+  <div class="ui" id="score">
+    <div class="g"><b id="s-breaks">0</b><span>breaks found</span></div>
+    <div class="r"><b id="s-survived">0</b><span>attacks survived</span></div>
+    <div class="d"><b id="s-rescues">0</b><span>rescues</span></div>
+  </div>
+  <div class="ui" id="banner"><div><b></b><span></span></div></div>
+  <div class="ui" id="left">
+    <div id="toasts"></div>
+    <div id="links"><button id="info">How it works</button><a href="/data">Data and export</a></div>
+    <div id="note">Real: the ACT policy and the MuJoCo physics. Mocked: the rescue is a scripted expert with a magnet grasp.</div>
+  </div>
+  <div class="ui" id="dock"><div id="help"></div><button id="take"><span>Take over</span><kbd>T</kbd></button></div>
+  <div class="ui" id="eye"><img id="eyeimg" alt="Top camera image that the policy receives"><span>What the policy sees</span></div>
 </main>
-<aside>
-  <div><div class="label">Your name</div><input id="name" value="player" maxlength="20"></div>
-  <div class="role g"><b>Gremlin: break it</b>Grab the red cube and drag it away mid-task. A real ACT policy is driving. It learned from clean human demos only.</div>
-  <div class="role d"><b>Guardian: rescue it</b>When it fails, take over the right arm. Click to rescue: a scripted expert (not learned) grabs the cube and completes the handover. Grasping uses a magnet assist (mocked contact). You decide when to step in. Or steer by hand: mouse, <kbd>W</kbd>/<kbd>S</kbd> height, <kbd>Space</kbd> grip, <kbd>H</kbd> hand back.</div>
-  <button id="take">Take over right arm (T)</button>
-  <a href="/data" style="color:var(--blue);font-size:13px">All recorded data and export</a>
-  <div id="stats"></div>
-  <div class="label">What happened</div>
+<aside id="sheet" aria-label="How it works">
+  <button id="close" aria-label="Close">&times;</button>
+  <h2>How it works</h2>
+  <p>A real robot policy passes a cube from one arm to the other. It learned from clean human demos only, so it has never seen a recovery.</p>
+  <h3 class="g">Gremlin: break it</h3>
+  <p>Drag the red cube away while the robot works. Early attacks often fail, because the robot looks again and recovers. Find the moment that truly breaks it. Each real break is saved as a test.</p>
+  <h3 class="d">Guardian: rescue it</h3>
+  <p>When it fails, press <kbd>T</kbd> to take over the right arm, then click to start the rescue. Each rescue is saved as a recovery demo.</p>
+  <p>Manual control: move the mouse to aim, <kbd>W</kbd> <kbd>S</kbd> for height, <kbd>Space</kbd> for the gripper, <kbd>H</kbd> to hand back. Right-drag orbits the camera.</p>
+  <h3>What is real, what is mocked</h3>
+  <p>Real: the policy (lerobot/act_aloha_sim_transfer_cube_human, pretrained, unmodified weights), the MuJoCo ALOHA physics, and this view, which draws the sim's own meshes and poses 1:1.</p>
+  <p>Mocked: the rescue is a scripted expert, not a learned one, and its grasp is a magnet assist. The cube sticks to a closed gripper within 4 cm.</p>
+  <h3>Recent runs</h3>
   <div id="feed"></div>
-  <div style="color:var(--dim);font-size:11px">Policy: lerobot/act_aloha_sim_transfer_cube_human (pretrained, unmodified). Physics: MuJoCo ALOHA, rendered 1:1 here from the sim's own meshes and poses. Breaks are saved as replayable test cases; rescues as recovery demos. Mocked: the rescue grasp is a magnet (cube pins to a closed gripper within 4 cm).</div>
 </aside>
 <script type="module">
 import * as THREE from "three";
@@ -75,14 +131,13 @@ const $ = (id) => document.getElementById(id);
 const stage = $("stage");
 const b64 = (s, T) => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(devicePixelRatio);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 stage.prepend(renderer.domElement);
 const el0 = renderer.domElement;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x15130f);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.55;
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
@@ -98,10 +153,10 @@ sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.
 Object.assign(sun.shadow.camera, { left: -0.9, right: 0.9, top: 0.9, bottom: -0.9, near: 0.1, far: 4 });
 
 const mat = {
-  table: new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.8 }),
+  table: new THREE.MeshStandardMaterial({ color: 0x3a342e, roughness: 0.92 }),
   link: new THREE.MeshStandardMaterial({ color: 0xc7cbd1, metalness: 0.55, roughness: 0.38 }),
   dark: new THREE.MeshStandardMaterial({ color: 0x222326, metalness: 0.3, roughness: 0.5 }),
-  box: new THREE.MeshStandardMaterial({ color: 0xe23b22, roughness: 0.45 }),
+  box: new THREE.MeshStandardMaterial({ color: 0xe8401f, roughness: 0.4, emissive: 0xff5a2a, emissiveIntensity: 0 }),
 };
 const pick = (name) => name === "table" ? mat.table : name === "red_box" ? mat.box
   : /base|gripper|finger|wrist/.test(name) ? mat.dark : mat.link;
@@ -127,13 +182,16 @@ floor.position.z = -0.75; floor.receiveShadow = true; scene.add(floor);
 const p = res.cam_pos, cm = res.cam_mat;
 const fwd = new THREE.Vector3(-cm[2], -cm[5], -cm[8]);
 controls.target.copy(new THREE.Vector3(...p).addScaledVector(fwd, 0.9));
-camera.position.set(...p).addScaledVector(fwd, -0.45).add(new THREE.Vector3(0, 0, 0.15)); camera.fov = res.fovy; controls.update();
+camera.position.set(...p).addScaledVector(fwd, -0.12).add(new THREE.Vector3(0, 0, 0.12)); camera.fov = res.fovy; controls.update();
 
 const ring = new THREE.Mesh(new THREE.RingGeometry(0.018, 0.026, 40), new THREE.MeshBasicMaterial({ color: 0x4aa3ff, transparent: true, opacity: 0.9 }));
 ring.visible = false; scene.add(ring);
 const dot = new THREE.Mesh(new THREE.SphereGeometry(0.008, 16, 12), new THREE.MeshBasicMaterial({ color: 0x4aa3ff }));
 const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 1, 6), new THREE.MeshBasicMaterial({ color: 0x4aa3ff, transparent: true, opacity: 0.5 }));
 stem.rotation.x = Math.PI / 2; ring.add(dot, stem);
+const halo = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.034, 48), new THREE.MeshBasicMaterial({ color: 0xff6a3d, transparent: true, opacity: 0.8, depthWrite: false }));
+halo.visible = false; scene.add(halo);
+let everDragged = false;
 const tmp = new THREE.Matrix4();
 function applyPoses(s) {
   const a = b64(s, Float32Array);
@@ -146,12 +204,23 @@ function applyPoses(s) {
 function resize() { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
 addEventListener("resize", resize); resize();
 window.cubeOnScreen = () => { const v = new THREE.Vector3().setFromMatrixPosition(cube.matrix).project(camera), r = el0.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+const cubePos = new THREE.Vector3();
+renderer.setAnimationLoop((t) => {
+  controls.update();
+  cubePos.setFromMatrixPosition(cube.matrix);
+  halo.visible = mode !== "GUARDIAN" && (dragging || !everDragged) && cubePos.z < 0.08;
+  if (halo.visible) { const k = dragging ? 1.15 : 1 + 0.25 * (0.5 + 0.5 * Math.sin(t / 380)); halo.scale.setScalar(k); halo.material.opacity = dragging ? 0.9 : 0.75 - 0.5 * (k - 1) / 0.25; halo.position.set(cubePos.x, cubePos.y, 0.003); }
+  mat.box.emissiveIntensity += ((dragging ? 0.55 : hovering ? 0.22 : 0) - mat.box.emissiveIntensity) * 0.2;
+  renderer.render(scene, camera);
+});
 
 // ---- input: raycasts in sim world coordinates ----
 const ws = new WebSocket(`ws://${location.host}/ws`);
+$("name").value = localStorage.getItem("gg-name") || "player";
+$("name").addEventListener("input", () => localStorage.setItem("gg-name", $("name").value));
+$("name").addEventListener("keydown", (e) => { if (e.key === "Enter") $("name").blur(); });
 const send = (o) => ws.readyState === 1 && ws.send(JSON.stringify({ player: $("name").value || "player", ...o }));
-let mode = "POLICY", dragging = false, lastMove = 0, guardZ = 0.12;
+let mode = "POLICY", dragging = false, hovering = false, lastMove = 0, guardZ = 0.12;
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
 function aim(e) { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
 const onPlane = (z) => ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -z), hit);
@@ -162,12 +231,12 @@ el.addEventListener("pointerdown", (e) => {
   if (mode === "GUARDIAN") { send({ type: "guard", snap: true }); return; }
   cube.updateMatrixWorld(true);
   if (!ray.intersectObject(cube).length) return;
-  dragging = true; el.setPointerCapture(e.pointerId); el.style.cursor = "grabbing";
+  dragging = true; everDragged = true; $("fx").classList.add("attack"); setTimeout(() => $("fx").classList.remove("attack"), 180); el.setPointerCapture(e.pointerId); el.style.cursor = "grabbing";
   if (onPlane(0.05)) send({ type: "drag", x: hit.x, y: hit.y, start: true });
 });
 el.addEventListener("pointermove", (e) => {
   aim(e);
-  if (!dragging && mode !== "GUARDIAN") el.style.cursor = ray.intersectObject(cube).length ? "grab" : "";
+  if (!dragging && mode !== "GUARDIAN") { hovering = ray.intersectObject(cube).length > 0; el.style.cursor = hovering ? "grab" : ""; } else hovering = false;
   if (performance.now() - lastMove < 30) return; lastMove = performance.now();
   if (mode === "GUARDIAN" && onPlane(0.035)) send({ type: "guard", x: hit.x, y: hit.y });
   else if (dragging && onPlane(0.05)) send({ type: "drag", x: hit.x, y: hit.y });
@@ -188,10 +257,33 @@ addEventListener("keydown", (e) => {
 
 function feed(text, cls = "") {
   const d = document.createElement("div"); d.className = cls; d.textContent = text; $("feed").prepend(d);
-  while ($("feed").children.length > 50) $("feed").lastChild.remove();
+  while ($("feed").children.length > 40) $("feed").lastChild.remove();
+  const t = document.createElement("div"); t.className = cls; t.textContent = text; $("toasts").prepend(t);
+  t.addEventListener("animationend", () => t.remove());
+  while ($("toasts").children.length > 4) $("toasts").lastChild.remove();
 }
+const RESULT = [
+  [/^ROBOT RECOVERED/, "Recovered", "That attack was not enough. The robot looked again."],
+  [/^BROKEN/, "Broken", "You found a real failure. Saved as a test."],
+  [/^RESCUED by (.+?) \((\d+)/, "Rescued", (m) => `${m[1]} saved it. ${m[2]} frames kept as a recovery demo.`],
+  [/^RESCUE FAILED/, "Rescue failed", "The cube did not make it across."],
+  [/^POLICY FAILED/, "It failed alone", "No attack needed this time."],
+];
 let bannerTimer;
-function banner(text, cls) { $("banner").className = `show ${cls}`; $("banner").textContent = text; clearTimeout(bannerTimer); bannerTimer = setTimeout(() => $("banner").className = "", 2200); }
+function banner(text, cls) {
+  const hit = RESULT.map(([re, title, sub]) => { const m = text.match(re); return m && [title, typeof sub === "function" ? sub(m) : sub]; }).find(Boolean);
+  if (!hit) return hit;
+  const el = $("banner"); el.className = `ui show ${cls}`; el.querySelector("b").textContent = hit[0]; el.querySelector("span").textContent = hit[1];
+  clearTimeout(bannerTimer); bannerTimer = setTimeout(() => el.className = "ui", 2400);
+  return hit;
+}
+const SNAP = { home: "resetting the arm", approach: "moving to the cube", descend: "lining up", close: "closing the gripper", lift: "lifting", carry: "carrying to the handover", left_approach: "left arm coming in", left_in: "left arm lining up", left_close: "left arm taking the cube", release: "letting go", done: "done" };
+const setNum = (id, v) => { const e = $(id); if (e.textContent !== String(v)) { e.textContent = v; e.classList.add("pop"); setTimeout(() => e.classList.remove("pop"), 80); } };
+const sheet = (open) => $("sheet").classList.toggle("open", open);
+$("info").onclick = () => sheet(true); $("close").onclick = () => sheet(false);
+stage.addEventListener("pointerdown", () => sheet(false));
+addEventListener("keydown", (e) => { if (e.key === "Escape") sheet(false); if (e.key === "?") sheet(!$("sheet").classList.contains("open")); });
+ws.onclose = () => { $("mode").textContent = "Lost the sim. Reload the page."; };
 ws.onmessage = (e) => {
   const m = JSON.parse(e.data);
   if (m.type === "frame") {
@@ -201,18 +293,18 @@ ws.onmessage = (e) => {
     const g = mode === "GUARDIAN";
     stage.classList.toggle("guardian", g); controls.enableZoom = !g;
     if (g) { guardZ = m.guard.z; ring.visible = !!m.guard.xy; if (m.guard.xy) { ring.position.set(m.guard.xy[0], m.guard.xy[1], 0.035); const h = m.guard.z - 0.035; dot.position.z = h; stem.scale.y = h; stem.position.z = h / 2; } } else ring.visible = false;
-    $("mode").textContent = m.snap ? `SNAP ASSIST · ${m.snap}` : g ? `GUARDIAN DRIVING · gripper ${m.guard.grip ? "open" : "closed"} · height ${(m.guard.z * 100).toFixed(0)} cm` : "POLICY DRIVING";
-    $("take").textContent = g ? "Hand back to policy (H)" : "Take over right arm (T)";
+    $("mode").textContent = m.snap ? `Rescue: ${SNAP[m.snap] || m.snap}` : g ? "You are driving the right arm" : "The policy is driving";
+    $("take").firstElementChild.textContent = g ? "Hand back" : "Take over"; $("take").lastElementChild.textContent = g ? "H" : "T";
     $("take").className = g ? "back" : "";
-    $("help").textContent = g ? "click to snap onto the cube · or steer with the mouse, W/S height, Space grip · right-drag to orbit" : "left-drag the red cube · right-drag to orbit";
-    $("meta").textContent = `run ${m.episode} · step ${m.step}/${m.max}`;
+    $("help").innerHTML = m.snap ? "The rescue is running. Watch it finish the handover." : g ? `<b>Click</b> to start the rescue. Gripper ${m.guard.grip ? "open" : "closed"}, height ${(m.guard.z * 100).toFixed(0)} cm.` : everDragged ? "<b>Drag the cube</b> to attack. Take over when it fails." : "<b>Drag the red cube</b> away to break the robot.";
+    $("meta").textContent = `Run ${m.episode}`;
     $("time").firstElementChild.style.width = `${(100 * m.step) / m.max}%`;
     [...$("stages").children].forEach((d, i) => d.classList.toggle("on", m.reward > i));
     const s = m.stats;
-    $("stats").innerHTML = `<div><b style="color:var(--hot)">${s.breaks_saved}</b>gremlin: real breaks found</div><div><b style="color:var(--ok)">${s.survived || 0}</b>robot: attacks survived</div><div><b style="color:var(--blue)">${s.rescues}</b>guardian: rescues saved</div><div><b>${s.runs}</b>runs</div>`;
+    setNum("s-breaks", s.breaks_saved); setNum("s-survived", s.survived || 0); setNum("s-rescues", s.rescues);
   }
   if (m.type === "event") feed(m.text);
-  if (m.type === "result") { banner(m.text, m.cls); feed(`run ${m.episode}: ${m.text}`, m.cls); }
+  if (m.type === "result") { const hit = banner(m.text, m.cls); feed(`Run ${m.episode}: ${hit ? hit[0] : "Clean run"}`, m.cls); }
 };
 </script>
 </body>
