@@ -96,9 +96,9 @@
 </nav>
 <main>
   <section class="hero">
-    <h1>Engineers can only test what they imagine. <span class="g">You imagine the rest.</span></h1>
-    <p class="lede">Robots fail on the situations nobody thought to test. So we made the search a game. You set a trap for a real AI. The game saves every fair failure as a test that any robot team can replay.</p>
-    <div class="acts"><a class="btn" href="/car">Play the driver game</a><a class="btn quiet" href="/play">Play the arm game</a></div>
+    <h1>Robots fail on what nobody thought to test. <span class="g">Find it first.</span></h1>
+    <p class="lede">A real robot policy runs live in a physics simulator. You break it, then you take over the arm and rescue it. The game saves every break as a test and every rescue as a lesson that any robot team can use.</p>
+    <div class="acts"><a class="btn" href="/play">Play the robot arm game</a><a class="btn quiet" href="/car">Try it on a car</a></div>
 
     <div class="run" role="group" aria-label="One run of the arm game in three moments">
       <figure>
@@ -121,22 +121,22 @@
   </section>
 
   <section class="games" aria-label="The two games">
-    <a class="game" href="/car">
-      <div class="shot car"><img src="/media/8-car.jpg" width="608" height="400" alt="The driver game: a blue car follows traffic on a highway"></div>
+    <a class="game" href="/play">
+      <div class="shot"><img src="/media/4-game.jpg" width="800" height="477" alt="The arm game: two robot arms over a table, with the word Rescued on screen"></div>
       <div>
-        <h2>Driver game</h2>
-        <p class="meta">The first game. A DQN policy drives in highway-env.</p>
-        <p>You are the Hazard Director. You place hazards on the road ahead of a learned driver. Your goal is to make it fail fairly.</p>
-        <span class="go"><span>Open the driver game</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h12M10 4l5 5-5 5"/></svg></span>
+        <h2>Robot arm game</h2>
+        <p class="meta">An ACT policy moves two ALOHA arms in MuJoCo.</p>
+        <p>Two arms pass a cube. Drag the cube away at the wrong moment. Then take over the arm and rescue it.</p>
+        <span class="go"><span>Open the robot arm game</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h12M10 4l5 5-5 5"/></svg></span>
       </div>
     </a>
-    <a class="game flip" href="/play">
-      <div class="shot"><img src="/media/4-game.jpg" width="800" height="477" loading="lazy" alt="The arm game: two robot arms over a table, with the word Rescued on screen"></div>
+    <a class="game flip" href="/car">
+      <div class="shot car"><img loading="lazy" src="/media/8-car.jpg" width="608" height="400" alt="The driver game: a blue car follows traffic on a highway"></div>
       <div>
-        <h2>Arm game</h2>
-        <p class="meta">An ACT policy moves two ALOHA arms in MuJoCo.</p>
-        <p>The same idea on a second robot. Two arms pass a cube. Drag the cube away at the wrong moment. Then take over the arm and rescue it.</p>
-        <span class="go"><span>Open the arm game</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h12M10 4l5 5-5 5"/></svg></span>
+        <h2>Driver game</h2>
+        <p class="meta">The same idea on a second robot. A DQN policy drives in highway-env.</p>
+        <p>You are the Hazard Director. You place hazards on the road ahead of a learned driver. Your goal is to make it fail fairly.</p>
+        <span class="go"><span>Open the driver game</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h12M10 4l5 5-5 5"/></svg></span>
       </div>
     </a>
   </section>
