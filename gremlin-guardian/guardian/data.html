@@ -114,7 +114,30 @@ ds = LeRobotDataset("local/gremlin_guardian",
     <div class="filters" id="filters"></div>
     <div class="scroll"><table><thead><tr><th>#</th><th>outcome</th><th>seed</th><th>attack (step, x, y)</th><th>stage reached</th><th>frames</th><th>guardian frames</th><th>rescued by</th><th>time</th></tr></thead><tbody id="rows"></tbody></table></div>
   </div>
+  <div class="panel" id="car" style="margin-top:14px"><h2>Driver game: every break as a test (latest 15)</h2>
+    <p class="sum"></p><div class="by"></div>
+    <table style="margin-top:14px"><thead><tr><th>Test</th><th>Hazard</th><th>Placed at</th><th>Ended at</th><th>End</th><th>Seed</th><th>Policy</th></tr></thead><tbody></tbody></table>
+    <p style="margin-top:10px;color:var(--dim)">Source: driver/data/breaks.jsonl. Each line holds the seed, the hazards and the policy. replay.py runs every line again and prints the crash rate.</p>
+  </div>
 </main>
+<style>#car .by { display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:14px; color:var(--dim); } #car .by b { color:var(--ink); font-weight:600; margin-right:4px; } #car .sum { margin-top:6px; max-width:60em; }</style>
+<script>
+{
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  async function car() {
+    let rows; try { rows = (await (await fetch("/api/car")).json()).rows; } catch { return; }
+    const by = {}; rows.filter((r) => r.hazard).forEach((r) => by[r.hazard] = (by[r.hazard] || 0) + 1);
+    const breaks = rows.filter((r) => r.kind === "break").length, alone = rows.filter((r) => r.kind === "policy_failed").length, over = rows.filter((r) => r.kind === "rescue").length;
+    const el = document.getElementById("car");
+    el.querySelector(".sum").textContent = `${rows.length} saved tests. ${breaks} crashes after a hazard, ${alone} crashes with no hazard, ${over} runs where a person took over. ${Object.keys(by).length} kinds of hazard.`;
+    el.querySelector(".by").innerHTML = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span><b>${n}</b> ${esc(k)}</span>`).join("");
+    const tb = el.querySelector("tbody");
+    if (tb) tb.innerHTML = rows.slice().reverse().slice(0, 15).map((r) => `<tr onclick="location='/recordings#${r.id}'" style="cursor:pointer"><td>${r.n + 1}</td><td>${esc(r.hazard || "none")}</td><td>${r.attacks[0] ? (r.attacks[0].step / r.fps).toFixed(1) + " s" : ""}</td><td>${(r.step / r.fps).toFixed(1)} s</td><td>${esc(r.end)}</td><td>${r.seed}</td><td>${esc(r.model)}</td></tr>`).join("");
+  }
+  car(); setInterval(car, 8000);
+}
+</script>
+
 <script>
 {
   const $ = (id) => document.getElementById(id);

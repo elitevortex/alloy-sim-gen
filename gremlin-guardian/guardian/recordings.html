@@ -41,14 +41,14 @@
 </nav>
 <main>
   <h1>Recordings</h1>
-  <p class="sub">Every run of the arm game, from the camera the policy uses. The bar under the video shows when the gremlin held the cube and when a guardian drove.</p>
+  <p class="sub">Every run of the arm game, from the camera the policy uses. Choose "Car game" to replay the saved driving breaks. The bar under the video shows when the gremlin held the cube and when a guardian drove.</p>
   <div class="wrap">
     <div><div class="filters" id="filters"></div><div id="list"></div></div>
     <div id="player">
       <div id="head"><b id="title">Choose a run</b><span id="when"></span></div>
       <video id="v" controls muted playsinline></video>
       <div id="tl" title="Click to jump"><i class="atk"></i><i class="grd"></i><i class="now"></i></div>
-      <div class="key"><span><i style="background:var(--hot)"></i>gremlin holds the cube</span><span><i style="background:var(--blue)"></i>guardian drives</span><span><i style="background:#fff"></i>now</span></div>
+      <div class="key"><span><i style="background:var(--hot)"></i>gremlin attack</span><span><i style="background:var(--blue)"></i>guardian drives</span><span><i style="background:#fff"></i>now</span></div>
       <dl id="meta"></dl>
       <div class="acts"><button class="btn quiet" id="toatk">Jump to the attack</button><a class="btn quiet" id="dl" download>Download this clip</a></div>
     </div>
@@ -66,44 +66,46 @@
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const KINDS = { break: "Broken", rescue: "Rescued", recovered: "Recovered", rescue_failed: "Rescue failed", policy_failed: "Failed alone", rejected: "Rejected", clean: "Clean run" };
-  const FILTERS = { key: ["Breaks and rescues", ["break", "rescue", "rescue_failed", "recovered"]], break: ["Broken", ["break"]], rescue: ["Rescued", ["rescue", "rescue_failed"]], recovered: ["Recovered", ["recovered"]], policy_failed: ["Failed alone", ["policy_failed"]], all: ["All runs", Object.keys(KINDS)] };
-  let rows = [], filter = "key", cur = null;
+  const FILTERS = { key: ["Breaks and rescues", ["break", "rescue", "rescue_failed", "recovered"]], break: ["Broken", ["break"]], rescue: ["Rescued", ["rescue", "rescue_failed"]], recovered: ["Recovered", ["recovered"]], policy_failed: ["Failed alone", ["policy_failed"]], all: ["All arm runs", Object.keys(KINDS)], car: ["Car game", []] };
+  const inFilter = (r) => filter === "car" ? !!r.car : !r.car && FILTERS[filter][1].includes(r.kind);
+  let rows = [], filter = "key", cur = null, fps = 50;
   const v = $("v");
   function list() {
     $("filters").innerHTML = Object.entries(FILTERS).map(([k, [label]]) => `<button class="chip ${k === filter ? "on" : ""}" data-k="${k}">${esc(label)}</button>`).join("");
-    const shown = rows.filter((r) => FILTERS[filter][1].includes(r.kind)).slice().reverse();
+    const shown = rows.filter(inFilter).slice().reverse();
     const top = $("list").scrollTop;
-    $("list").innerHTML = shown.length ? shown.map((r) => `<button data-id="${r.id}" class="${cur && cur.id === r.id ? "on" : ""}"><span class="id">${r.id}</span><span class="k ${esc(r.kind)}">${esc(KINDS[r.kind] || r.kind)}</span><span class="t">${esc(r.time.slice(11, 16))}</span></button>`).join("") : `<div id="empty">No runs of this kind yet. Play the game to make some.</div>`;
+    $("list").innerHTML = shown.length ? shown.map((r) => `<button data-id="${r.id}" class="${cur && cur.id === r.id ? "on" : ""}"><span class="id">${r.id}</span><span class="k ${esc(r.kind)}">${esc(KINDS[r.kind] || r.kind)}</span><span class="t">${esc(r.car ? r.hazard || "no hazard" : r.time.slice(11, 16))}</span></button>`).join("") : `<div id="empty">No runs of this kind yet. Play the game to make some.</div>`;
     $("list").scrollTop = top;
     return shown;
   }
   function show(r, play = true) {
     cur = r; history.replaceState(null, "", `#${r.id}`);
-    $("title").textContent = `Run ${r.id}: ${KINDS[r.kind] || r.kind}`; $("title").className = r.kind; $("when").textContent = r.time.replace("T", " ");
-    v.src = `/api/episode/${r.id}.mp4`; if (play) v.play().catch(() => {});
+    $("title").textContent = `${r.car ? "Car run" : "Run"} ${r.car ? r.n + 1 : r.id}: ${r.car && r.kind === "rescue" ? "Taken over" : KINDS[r.kind] || r.kind}`; $("title").className = r.kind; $("when").textContent = r.car ? "Replayed from the saved test. The first play takes about 30 seconds to render." : r.time.replace("T", " ");
+    v.src = r.car ? `/api/car/episode/${r.n}.mp4` : `/api/episode/${r.id}.mp4`; v.style.aspectRatio = r.car ? "4/1" : "4/3"; fps = r.car ? r.fps : 50; if (play) v.play().catch(() => {});
     $("dl").href = v.src; $("dl").download = `gremlin_guardian_run_${r.id}.mp4`;
     const a = r.attacks[0], pct = (f) => `${(100 * f) / r.frames}%`, [atk, grd] = $("tl").children;
     atk.style.left = a ? pct(a.step) : 0; atk.style.width = a ? pct(Math.max(4, (a.drop_step ?? a.step + 4) - a.step)) : 0;
     grd.style.left = r.first_intervention != null ? pct(r.first_intervention) : 0; grd.style.width = r.first_intervention != null ? pct(r.intervention_frames) : 0;
     $("toatk").style.display = a ? "" : "none";
     const drop = a && (a.drop || [a.x, a.y]);
-    const meta = [["Outcome", KINDS[r.kind]], ["Got as far as", r.stage_reached], ["Length", `${(r.frames / 50).toFixed(1)} s, ${r.frames} frames`], ["Seed", r.seed],
+    const meta = r.car ? [["Outcome", r.end === "takeover" ? "A person took over" : "Crash"], ["Hazard", r.hazard || "none"], ["Hazard placed at", a ? `${(a.step / fps).toFixed(1)} s` : "no hazard"], ["Ended at", `${(r.step / fps).toFixed(1)} s`], ["Seed", r.seed], ["Policy", r.model]] : [["Outcome", KINDS[r.kind]], ["Got as far as", r.stage_reached], ["Length", `${(r.frames / 50).toFixed(1)} s, ${r.frames} frames`], ["Seed", r.seed],
       ["Attack", a ? `at ${(a.step / 50).toFixed(1)} s by ${a.player}` : "none"], ["Cube dropped at", drop ? `x ${drop[0].toFixed(2)}, y ${drop[1].toFixed(2)} m` : "not moved"],
       ["Guardian", r.rescued_by ? `${r.rescued_by}, ${r.intervention_frames} frames` : "none"]];
     $("meta").innerHTML = meta.map(([k, val]) => `<div><dt>${esc(k)}</dt><dd>${esc(val)}</dd></div>`).join("");
     list();
   }
-  v.addEventListener("timeupdate", () => { if (cur) $("tl").children[2].style.left = `${Math.min(100, (100 * v.currentTime * 50) / cur.frames)}%`; });
-  $("tl").addEventListener("pointerdown", (e) => { if (!cur) return; const b = $("tl").getBoundingClientRect(); v.currentTime = ((e.clientX - b.left) / b.width) * cur.frames / 50; });
-  $("toatk").onclick = () => { const a = cur?.attacks[0]; if (a) { v.currentTime = Math.max(0, a.step / 50 - 0.5); v.play().catch(() => {}); } };
+  v.addEventListener("timeupdate", () => { if (cur) $("tl").children[2].style.left = `${Math.min(100, (100 * v.currentTime * fps) / cur.frames)}%`; });
+  $("tl").addEventListener("pointerdown", (e) => { if (!cur) return; const b = $("tl").getBoundingClientRect(); v.currentTime = ((e.clientX - b.left) / b.width) * cur.frames / fps; });
+  $("toatk").onclick = () => { const a = cur?.attacks[0]; if (a) { v.currentTime = Math.max(0, a.step / fps - 0.5); v.play().catch(() => {}); } };
   $("filters").addEventListener("click", (e) => { const k = e.target.dataset?.k; if (k) { filter = k; const s = list(); if (s.length && !s.includes(cur)) show(s[0]); } });
-  $("list").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show(rows.find((r) => r.id === +b.dataset.id)); });
+  $("list").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show(rows.find((r) => String(r.id) === b.dataset.id)); });
   async function load(first) {
     try { rows = (await (await fetch("/api/catalog")).json()).rows; } catch { return; }
+    try { rows = rows.concat((await (await fetch("/api/car")).json()).rows); } catch {}
     const shown = list();
     if (!first) return;
     const want = rows.find((r) => String(r.id) === location.hash.slice(1));
-    if (want) { filter = "all"; show(want, false); } else if (shown.length) show(shown[0], false); else if (rows.length) { filter = "all"; show(rows[rows.length - 1], false); }
+    if (want) { filter = want.car ? "car" : "all"; show(want, false); } else if (shown.length) show(shown[0], false); else if (rows.length) { filter = "all"; show(rows[rows.length - 1], false); }
   }
   load(true); setInterval(() => load(false), 8000);
 }

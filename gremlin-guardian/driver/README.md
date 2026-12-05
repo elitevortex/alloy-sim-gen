@@ -14,9 +14,9 @@ uv venv -p 3.12 .venv && uv pip install -p .venv/bin/python highway-env stable-b
 
 ## Play
 
-- **Gremlin.** Click the road ahead to drop a cone (a ghost cone shows where it lands). Press **B** to brake-check the car ahead. Press **C** to make a car cut in. Attacks cost energy: cone 30, brake check 45, cut-in 60. Energy starts at 60, fills at 9 per second and stops at 100.
+- **Gremlin.** Click the road ahead to drop a cone (a ghost cone shows where it lands). Press **B** to brake-check the car ahead. Press **C** to make a car cut in. Keys **1** to **9** fire every attack: cone, brake check, cut-in, roadworks (three cones close the lane), stalled car, loose tyre (it rolls across the road), wrong-way driver, surprise (the server picks one), and T-rex (it walks across the road). Attacks cost energy: cone 30, brake check 45, cut-in 60, roadworks 50, stalled car 40, loose tyre 45, wrong-way driver 70, T-rex 80, surprise 30. Press **V** to swap the views: the Isaac Sim picture fills the screen and the game goes small. Energy starts at 60, fills at 9 per second and stops at 100.
 - **Guardian.** Press **T** (or any steering key) to take the wheel. **A / D** or the arrow keys change lane. **W / S** speed up or slow down. **H** hands the wheel back. Survive to the end of the 30 s run to save the rescue.
-- **Score.** Each attack gets a verdict. BROKEN: the policy crashed, the gremlin scores. DODGED: the policy still drives 5 s later (or passed the cone), the driver scores. SAVED: the same, with a guardian at the wheel, the guardian scores. WRECKED: the guardian crashed, nobody scores.
+- **Score.** Each attack gets a verdict. WASTED: the car crashed. If the policy drove, the gremlin scores and the break saves. DODGED: the policy still drives 5 s later (or passed the cone), the driver scores. SAVED: the same, with a guardian at the wheel, the guardian scores.
 - **What the policy sees.** The panel at the bottom right shows the policy's real input at each decision: its own car and the 4 nearest objects, as positions and speeds. Solid shapes are in the observation. Outlines exist in the sim but the policy cannot see them. The bars show the policy's Q-value for each of its 5 actions, scaled between the lowest and the highest. While a guardian drives, the panel shows what the policy would choose.
 - **R** restarts the run at once and saves nothing. **M** turns sound off.
 
@@ -37,7 +37,9 @@ uv venv -p 3.12 .venv && uv pip install -p .venv/bin/python highway-env stable-b
 - **Gremlin attacks are scripted effects** triggered by the player: a cone obstacle, a lead car that drops 10 m/s and holds 0 target speed, and an IDM car spawned 9 m ahead in the next lane that steers into the ego lane.
 - **A takeover saves the attack as a candidate test case** (reason `takeover`). The game never saw what the policy would have done, so the replay decides. In one case so far the policy survives on its own.
 - **Every car uses one downloaded model.** `assets/ferrari.glb` is the three.js example asset (Ferrari 458 Italia by vicent091036, CC BY), with a different paint per car. highway-env has no vehicle meshes. Collisions use highway-env's 5 m by 2 m boxes, not the model.
-- **Game feel is presentation only.** The slow motion after a crash (the server steps the sim at one third speed for 0.8 s), the crash camera, the shake, the smoke and the synthesized sounds do not change the physics or the saved data.
+- **The curves and hills are only in the picture.** The sim road is straight. The page shifts every vertex sideways and up in the shaders, by a function of its position along the road. Sim coordinates, the saved data, the policy panel and the Isaac view all stay straight. We chose this because the policy trained on a straight highway, and a curved sim road would change what it sees.
+- **The new obstacles are real sim objects.** Roadworks are highway-env obstacles. The stalled car, the loose tyre, the wrong-way driver and the T-rex are plain kinematic vehicles with no driver. The policy sees them and can crash into them. The tyre's collision box is 1.4 m square. The T-rex is scripted: it walks in a straight line at 3 m/s with a 5 m by 2.2 m collision box. Its model and walk animation are `assets/trex.glb` (T-Rex by Quaternius, CC0, from poly.pizza). In the Isaac Sim mirror it shows as a gremlin-coloured box.
+- **Game feel is presentation only.** A crash turns the picture grey and shows WASTED. The slow motion after a crash (the server steps the sim at one third speed for 0.8 s), the crash camera, the shake, the smoke and the synthesized sounds do not change the physics or the saved data.
 - **Energy and verdicts are game rules, not sim facts.** A DODGED verdict means the car still drove 5 s after the attack. It is not proof that the policy is safe.
 
 ## Files
@@ -45,6 +47,7 @@ uv venv -p 3.12 .venv && uv pip install -p .venv/bin/python highway-env stable-b
 - `app.py`: aiohttp server, sim loop, WebSocket, gremlin and guardian handling, saving.
 - `index.html`: Three.js view, HUD, sound and controls.
 - `assets/ferrari.glb`: the downloaded car model.
+- `assets/trex.glb`: the downloaded T-rex model.
 - `gremlins.py`: the three attacks, shared by the server and the replay.
 - `common.py`: one env config for training, play and replay.
 - `train_vec.py`: our own DQN / PPO training. Our 30 to 40 minute runs drove worse than the downloaded model, so the demo does not use them.
@@ -96,7 +99,7 @@ Five more cases ran the same way. In every run the outcome equals the local repl
 | `rescue-5-brake` | recorded | survived, guardian decisions replayed | `2574aa3964594146870a495f99470a38` |
 | `rescue-5-brake` | policy | survived without the guardian | `fef8198c183048e89ccadcc5f6a3a593` |
 
-The other 28 cases are collected but not run on Antioch yet. The Isaac view is plain: grey road, box cars, no scenery. The cases are for the 1 Hz driver (`hf_dqn_1hz`), which most saved breaks were found against. Run `python export_antioch.py models/hf_dqn_2hz` to export the 2 Hz breaks instead.
+The other 28 cases then ran in one batch (31 minutes, one session). All 34 runs are now on Antioch. The check "replay matches the live game" failed in none of them. In 31 runs the policy crashes. In 3 runs the car survives: the rescue in both modes, and 1 of the 2 takeover cases, where the policy survives on its own. Every one of these outcomes equals the local replay. The Isaac view is plain: grey road, box cars, no scenery. The cases are for the 1 Hz driver (`hf_dqn_1hz`), which most saved breaks were found against. Run `python export_antioch.py models/hf_dqn_2hz` to export the 2 Hz breaks instead.
 
 Running needs one manifest change outside this folder, in the repo's `antioch.yaml` (done in this checkout; the file is gitignored):
 
@@ -171,4 +174,4 @@ Earlier tests on our own weaker policy are kept out of this snapshot.
 ## AI tools used
 
 - Claude Code (Claude Opus 5.5 and Claude Fable 5.2) wrote the code, trained and compared policies, found the pretrained model and drove the browser to test it.
-- No other AI tools.
+- OpenAI Codex CLI (GPT-6 Astra) rewrote the scenery of the Three.js view: sky, clouds, terrain, trees, road surface, rails and gantries. Claude checked the result in the browser.

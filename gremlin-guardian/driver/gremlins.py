@@ -2,6 +2,7 @@
 
 import numpy as np
 from highway_env.vehicle.behavior import IDMVehicle
+from highway_env.vehicle.kinematics import Vehicle
 from highway_env.vehicle.objects import Obstacle
 
 LANE_W = 4.0
@@ -43,4 +44,66 @@ def cone(u, params, marked):
     return {"x": round(x, 2), "y": round(y, 2)}
 
 
-ATTACKS = {"brake": brake, "cutin": cutin, "cone": cone}
+def _spawn(u, marked, kind, x, y, heading, speed, size=None):
+    """A plain kinematic vehicle with no driver: it keeps its heading and speed. The policy sees it like any car."""
+    v = Vehicle(u.road, [x, y], heading=heading, speed=speed)
+    if size:
+        v.LENGTH, v.WIDTH = size
+    v.gg_kind = kind
+    u.road.vehicles.append(v)
+    marked.add(id(v))
+
+
+def works(u, params, marked):
+    """Roadworks: three cones that close the ego lane on a diagonal."""
+    car = u.vehicle
+    x = float(params["x"]) if "x" in params else float(car.position[0]) + 55.0
+    y = float(params["y"]) if "y" in params else car.lane_index[2] * LANE_W
+    for i, dy in enumerate((-1.3, 0.0, 1.3)):
+        u.road.objects.append(Obstacle(u.road, [x + 5 * i, float(np.clip(y + dy, -1.5, 2.5 * LANE_W - 0.5))]))
+    return {"x": round(x, 2), "y": round(y, 2)}
+
+
+def stall(u, params, marked):
+    """A broken-down car that stands still in the ego lane."""
+    car = u.vehicle
+    x = float(params["x"]) if "x" in params else float(car.position[0]) + 65.0
+    y = float(params["y"]) if "y" in params else car.lane_index[2] * LANE_W
+    _spawn(u, marked, "stall", x, y, 0.0, 0.0)
+    return {"x": round(x, 2), "y": round(y, 2)}
+
+
+def tyre(u, params, marked):
+    """A loose tyre that rolls across the road and reaches the ego lane when the ego car does."""
+    car = u.vehicle
+    lane_y = car.lane_index[2] * LANE_W
+    side = int(params["side"]) if "side" in params else (-1 if car.lane_index[2] <= 1 else 1)
+    y = float(params["y"]) if "y" in params else (-2.8 if side < 0 else 2 * LANE_W + 2.8)
+    speed = 4.5
+    x = float(params["x"]) if "x" in params else float(car.position[0] + car.speed * abs(lane_y - y) / speed + 3)
+    _spawn(u, marked, "tyre", x, y, -side * np.pi / 2, speed, size=(1.4, 1.4))
+    return {"x": round(x, 2), "y": round(y, 2), "side": side}
+
+
+def wrongway(u, params, marked):
+    """A car that drives the wrong way in the ego lane."""
+    car = u.vehicle
+    x = float(params["x"]) if "x" in params else float(car.position[0]) + 170.0
+    y = float(params["y"]) if "y" in params else car.lane_index[2] * LANE_W
+    _spawn(u, marked, "wrongway", x, y, np.pi, 14.0)
+    return {"x": round(x, 2), "y": round(y, 2)}
+
+
+def trex(u, params, marked):
+    """A T-rex that walks across the road and reaches the ego lane when the ego car does."""
+    car = u.vehicle
+    lane_y = car.lane_index[2] * LANE_W
+    side = int(params["side"]) if "side" in params else (-1 if car.lane_index[2] <= 1 else 1)
+    y = float(params["y"]) if "y" in params else (-4.0 if side < 0 else 2 * LANE_W + 4.0)
+    speed = 3.0
+    x = float(params["x"]) if "x" in params else float(car.position[0] + car.speed * abs(lane_y - y) / speed + 4)
+    _spawn(u, marked, "trex", x, y, -side * np.pi / 2, speed, size=(5.0, 2.2))
+    return {"x": round(x, 2), "y": round(y, 2), "side": side}
+
+
+ATTACKS = {"trex": trex, "brake": brake, "cutin": cutin, "cone": cone, "works": works, "stall": stall, "tyre": tyre, "wrongway": wrongway}

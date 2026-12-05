@@ -503,6 +503,46 @@ async def episode_video(request):
     return web.FileResponse(path)
 
 
+DRIVER = HERE.parent / "driver"
+HAZARDS = {"cone": "cone", "brake": "brake check", "cutin": "cut-in", "tyre": "tyre", "stall": "stalled car", "works": "road works",
+           "wrongway": "wrong-way car", "trex": "T-rex"}
+
+
+def car_rows():
+    path = DRIVER / "data" / "breaks.jsonl"
+    rows = []
+    for n, line in enumerate(path.read_text().splitlines() if path.exists() else []):
+        c = json.loads(line)
+        hazard = c["attacks"][0]["type"] if c["attacks"] else None
+        kind = "rescue" if c.get("reason") == "takeover" else "break" if hazard else "policy_failed"
+        rows.append({"id": f"c{n + 1}", "n": n, "car": True, "kind": kind, "hazard": HAZARDS.get(hazard, hazard), "seed": c["seed"],
+                     "step": c.get("step", 0), "frames": c.get("step", 0) + 40, "fps": c.get("sim_hz", 20), "end": c.get("reason"),
+                     "model": Path(c.get("model", "")).name, "attacks": [{"step": x["step"], "type": x["type"]} for x in c["attacks"]]})
+    return rows
+
+
+async def car_api(_):
+    return web.json_response({"rows": await asyncio.to_thread(car_rows)})
+
+
+_car_lock = asyncio.Lock()
+
+
+async def car_video(request):
+    n = int(request.match_info["n"])
+    out = HERE / "export" / "car_videos" / f"car_{n:04d}.mp4"
+    async with _car_lock:
+        if not out.exists():
+            out.parent.mkdir(parents=True, exist_ok=True)
+            tmp = out.with_suffix(".part.mp4")
+            proc = await asyncio.create_subprocess_exec("nice", "-n", "10", str(DRIVER / ".venv/bin/python"), "render_case.py", str(n), str(tmp), cwd=DRIVER)
+            if await proc.wait() == 0 and tmp.exists():
+                tmp.rename(out)
+    if not out.exists():
+        raise web.HTTPNotFound()
+    return web.FileResponse(out)
+
+
 async def tests_api(_):
     import build_export
     return web.json_response(list(build_export.test_cases(recorder.catalog())))
@@ -533,6 +573,8 @@ async def cors(request, response):
 
 app.on_response_prepare.append(cors)
 app.router.add_get("/api/host", host_api)
+app.router.add_get("/api/car", car_api)
+app.router.add_get(r"/api/car/episode/{n:\d+}.mp4", car_video)
 app.router.add_get("/host", lambda _: web.FileResponse(HERE / "host.html"))
 app.router.add_static("/antioch/", HERE / "antioch_replay")
 app.router.add_static("/media/", HERE / "eli5")

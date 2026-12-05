@@ -55,7 +55,7 @@ def main(url: str) -> None:
         if key not in cars:
             n = len(cars)
             body = world.scene.add(VisualCuboid(prim_path=f"/World/cars/car_{n}/body", name=f"body_{n}", scale=np.array(CAR),
-                                                color=np.array(ROLE_RGB[role])))
+                                                color=np.array(ROLE_RGB[min(role, 2)])))
             cab = world.scene.add(VisualCuboid(prim_path=f"/World/cars/car_{n}/cab", name=f"cab_{n}", scale=np.array([2.3, 1.6, 0.55]),
                                                color=np.array([0.1, 0.12, 0.14])))
             cars[key] = (body, cab)
@@ -112,14 +112,13 @@ def main(url: str) -> None:
                                                         color=np.array([1.0, 0.42, 0.1]))))
             for i, c in enumerate(cones):
                 c.set_world_pose(position=np.array([frame["cones"][i][0], -frame["cones"][i][1], 0.4]) if i < len(frame["cones"]) else far)
-        world.step(render=True)
         tick += 1
-        if tick % 2 == 0:  # about 10 pictures a second back to the game page
+        if True:  # the capture renders the frame itself, so no separate render step is needed
             try:
                 shot = antioch.capture_viewport()
                 if shot is not None and np.asarray(shot).ndim == 3 and np.asarray(shot).size:
                     buf = io.BytesIO()
-                    Image.fromarray(np.asarray(shot)[..., :3].astype("uint8")).resize((640, 360)).save(buf, "JPEG", quality=72)
+                    Image.fromarray(np.asarray(shot)[..., :3].astype("uint8")).resize((512, 288)).save(buf, "JPEG", quality=66)
                     out.send_binary(buf.getvalue())
             except (websocket.WebSocketException, OSError):
                 out = websocket.create_connection(url, timeout=5)
