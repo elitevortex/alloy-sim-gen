@@ -1,0 +1,19 @@
+:root { --bg:#100f0d; --card:#1a1815; --ink:#f4efe6; --dim:#9a9388; --faint:#5d574e; --hot:#ff6a3d; --ok:#4cc27a; --blue:#58a9ff; --line:#26231f; --ease:cubic-bezier(.2,.8,.2,1); }
+* { box-sizing:border-box; min-width:0; margin:0; }
+body { background:var(--bg); color:var(--ink); font:15px/1.5 "Hanken Grotesk",ui-sans-serif,system-ui,sans-serif; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; }
+a { color:inherit; }
+nav { display:flex; align-items:center; gap:28px; padding:22px max(4vw,20px); }
+nav .brand { font-size:17px; font-weight:700; letter-spacing:-.01em; text-decoration:none; margin-right:auto; white-space:nowrap; }
+.g { color:var(--hot); } .d { color:var(--blue); } .ok { color:var(--ok); } .amp { color:var(--faint); font-weight:400; }
+nav a.l { color:var(--dim); text-decoration:none; font-weight:500; font-size:14px; white-space:nowrap; transition:color .2s; }
+nav a.l:hover, nav a.l.on { color:var(--ink); }
+main { max-width:1180px; margin:0 auto; padding:0 max(4vw,20px) 80px; }
+.btn { display:inline-flex; align-items:center; gap:8px; padding:12px 18px; border-radius:10px; border:0; font:inherit; font-weight:600; cursor:pointer; background:var(--ink); color:#14120f; text-decoration:none; transition:transform .12s var(--ease), background .2s; }
+.btn:hover { background:#fff; } .btn:active { transform:scale(.97); }
+.btn.quiet { background:#ffffff14; color:var(--ink); } .btn.quiet:hover { background:#ffffff22; }
+.chip { padding:7px 12px; border-radius:99px; border:0; font:inherit; font-size:13px; font-weight:500; cursor:pointer; background:#ffffff10; color:var(--dim); transition:background .2s,color .2s; }
+.chip.on { background:var(--ink); color:#14120f; }
+.clean,.recovered { color:var(--ok); } .break,.policy_failed,.rescue_failed { color:var(--hot); } .rescue { color:var(--blue); }
+code, pre { font-family:ui-monospace,Menlo,monospace; }
+@media (max-width:640px) { nav { gap:14px 18px; flex-wrap:wrap; padding:16px 20px; } nav .brand { flex-basis:100%; } }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }

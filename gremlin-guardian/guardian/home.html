@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gremlin & Guardian</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<style>
+  .hero { padding:clamp(32px,9vh,110px) 0 clamp(36px,7vh,80px); max-width:820px; }
+  h1 { font-size:clamp(40px,6.4vw,84px); line-height:.98; letter-spacing:-.035em; font-weight:700; text-wrap:balance; }
+  .hero p { margin-top:22px; font-size:clamp(17px,1.6vw,20px); color:#cfc8bc; max-width:58ch; }
+  .hero .acts { margin-top:30px; display:flex; gap:10px; flex-wrap:wrap; }
+  .games { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .game { display:block; text-decoration:none; }
+  .game img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:16px; background:#000; transition:transform .5s var(--ease), filter .3s; }
+  .game:hover img { transform:scale(1.012); filter:brightness(1.08); }
+  .game h2 { margin-top:16px; font-size:24px; letter-spacing:-.02em; font-weight:700; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .game h2 span { font-size:14px; font-weight:500; color:var(--dim); letter-spacing:0; }
+  .game p { margin-top:4px; color:var(--dim); max-width:46ch; }
+  .game .go { display:inline-block; margin-top:12px; font-weight:600; } .game:hover .go { text-decoration:underline; text-underline-offset:4px; }
+  .live { display:flex; gap:clamp(24px,5vw,64px); flex-wrap:wrap; margin:clamp(56px,9vh,96px) 0 0; }
+  .live b { display:block; font-size:clamp(34px,4vw,52px); font-weight:700; letter-spacing:-.03em; line-height:1; }
+  .live span { color:var(--dim); font-size:14px; }
+  h3 { font-size:14px; font-weight:600; color:var(--dim); margin:clamp(56px,9vh,96px) 0 6px; }
+  .out { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:clamp(24px,5vw,64px); align-items:center; }
+  .out a.r { display:grid; grid-template-columns:1fr auto; gap:16px; align-items:baseline; padding:18px 0; text-decoration:none; border-bottom:1px solid var(--line); }
+  .out a.r b { font-size:20px; font-weight:600; letter-spacing:-.01em; } .out a.r span { display:block; color:var(--dim); font-size:14.5px; margin-top:2px; }
+  .out a.r i { font-style:normal; color:var(--dim); transition:transform .25s var(--ease), color .2s; } .out a.r:hover i { transform:translateX(4px); color:var(--ink); }
+  .out img { display:block; width:100%; border-radius:16px; }
+  .out figcaption { color:var(--dim); font-size:13px; margin-top:8px; }
+  footer { margin-top:72px; color:var(--faint); font-size:13px; max-width:80ch; }
+  @media (max-width:820px) { .games, .out { grid-template-columns:1fr; } .games { gap:36px; } }
+</style>
+</head>
+<body>
+<nav>
+  <a class="brand" href="/"><span class="g">Gremlin</span> <span class="amp">&amp;</span> <span class="d">Guardian</span></a>
+  <a class="l" href="/play">Arm game</a>
+  <a class="l" href="/car">Driver game</a>
+  <a class="l" href="/recordings">Recordings</a>
+  <a class="l" href="/data">Data</a>
+</nav>
+<main>
+  <section class="hero">
+    <h1>Engineers can only test what they imagine. <span class="g">You imagine the rest.</span></h1>
+    <p>A real AI driver and a real robot arm run live in a simulator. You set the trap. Every fair failure you find is saved as a test that any robot team can replay.</p>
+    <div class="acts"><a class="btn" href="/car">Play the driver game</a><a class="btn quiet" href="/play">Play the arm game</a></div>
+  </section>
+
+  <section class="games">
+    <a class="game" href="/car">
+      <img src="/media/8-car.jpg" alt="The driver game: a blue car on a three-lane highway">
+      <h2>Driver <span>the first game, DQN policy, highway-env</span></h2>
+      <p>You are the Hazard Director. Place hazards on the road ahead of a learned driver and make it fail, fairly.</p>
+      <span class="go">Open the driver game</span>
+    </a>
+    <a class="game" href="/play">
+      <img src="/media/4-game.jpg" alt="The arm game: two robot arms pass a red cube over a table">
+      <h2>Arm <span>ACT policy, MuJoCo ALOHA</span></h2>
+      <p>The same idea on a second robot. Drag the cube away at the wrong moment, then take over the arm and finish the job.</p>
+      <span class="go">Open the arm game</span>
+    </a>
+  </section>
+
+  <section class="live" id="live" aria-label="Recorded so far in the arm game"></section>
+
+  <h3>What comes out</h3>
+  <section class="out">
+    <div>
+      <a class="r" href="/recordings"><div><b>Recordings</b><span>Watch any run again from the robot's own camera, with the attack and the takeover marked.</span></div><i>&rarr;</i></a>
+      <a class="r" href="/data"><div><b>Data and export</b><span>One download: a LeRobot dataset of every run, a catalog, and every break as a test.</span></div><i>&rarr;</i></a>
+      <a class="r" href="/recordings#antioch"><div><b>Antioch replay</b><span>A saved break and a saved rescue, played again in Isaac Sim in the cloud.</span></div><i>&rarr;</i></a>
+    </div>
+    <figure><img src="/antioch/rescue.gif" alt="A recorded rescue replayed in Isaac Sim: an arm picks up the cube and puts it on the goal"><figcaption>A recorded rescue, replayed in Isaac Sim on Antioch.</figcaption></figure>
+  </section>
+
+  <footer>Real: the ACT and DQN policies (pretrained, weights unchanged), the physics, and every number on this page. Mocked: the arm rescue is a scripted expert with a magnet grasp, started by a person. The Antioch replay uses a different arm with a scripted controller.</footer>
+</main>
+<script>
+{
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  async function load() {
+    try {
+      const d = await (await fetch("/api/catalog")).json(), n = (k) => d.rows.filter((r) => k.includes(r.kind)).length;
+      const items = [[d.rows.length, "runs recorded"], [n(["break", "rescue", "rescue_failed"]), "real breaks found", "g"], [n(["recovered"]), "attacks survived", "ok"], [n(["rescue"]), "rescues saved", "d"], [`${(d.frames / 3000).toFixed(0)} min`, "of robot data"]];
+      document.getElementById("live").innerHTML = items.map(([v, l, c]) => `<div><b class="${c || ""}">${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
+    } catch { document.getElementById("live").textContent = ""; }
+  }
+  load(); setInterval(load, 8000);
+}
+</script>
+</body>
+</html>

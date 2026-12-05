@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gremlin and Guardian, simply</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a picture book for a curious stranger. Big frames, one line each.
+   IDEA: the robot's own camera roll: real frames from the sims, captioned, in the order the story happens.
+   PICTURE: real renders and real screenshots; two small diagrams built from the real numbers.
+   COLOUR and TYPE: the sim's dark stage; gremlin orange, guardian blue, success green. Lexend.
+   LAYOUT: one column. Chapter title, then numbered steps: number left of the line, picture full width. */
+:root{color-scheme:dark;--bg:#12110e;--ink:#f3eee4;--dim:#9a9286;--g:#ff6a3d;--d:#5aaeff;--ok:#4cc27a;--card:#1b1915;--line:#2a2620}
+:root[data-theme=light]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px) 48px}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;font-weight:800;margin:0 0 10px;text-wrap:balance}
+.g{color:var(--g)} .d{color:var(--d)} .ok{color:var(--ok)}
+.lede{color:var(--dim);font-size:19px;margin:0 0 44px}
+h2{font-size:clamp(24px,3.6vw,32px);line-height:1.15;font-weight:800;margin:72px 0 6px;text-wrap:balance}
+h2 + .lede{margin-bottom:32px}
+.step{margin:0 0 52px}
+.say{display:flex;gap:16px;align-items:baseline;margin:0 0 16px}
+.n{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:20px;background:var(--ink);color:var(--bg)}
+.say p{margin:0;font-size:clamp(21px,3.2vw,28px);line-height:1.22;font-weight:600;text-wrap:balance}
+img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:14px;background:#000}
+img.shot{aspect-ratio:auto}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px} .pair img{aspect-ratio:16/9}
+.cap{color:var(--dim);font-size:15px;margin:10px 0 0}
+.tag{display:inline-block;margin-top:14px;padding:8px 14px;border-radius:99px;font-weight:600;font-size:15px}
+.tag.g{background:#3a1a10} .tag.d{background:#10233a}
+.panel{background:var(--card);border-radius:14px;padding:clamp(18px,4vw,32px)}
+.row{display:grid;grid-template-columns:8.5em 1fr 4.5em;gap:14px;align-items:center;margin:14px 0}
+.row span{color:var(--dim);font-size:15px;line-height:1.3} .row b{text-align:right;font-size:22px;white-space:nowrap}
+.bar{height:40px;background:var(--line);border-radius:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:10px;transition:width 1.2s ease}
+.note{color:var(--dim);font-size:14px;margin:10px 0 0}
+.tl{margin:18px 0 6px} .tl p{margin:0 0 8px;font-weight:600;font-size:16px}
+.track{position:relative;height:46px;background:var(--line);border-radius:10px;overflow:hidden}
+.track .blind{position:absolute;top:0;bottom:0;background:#3a1a10}
+.track .look{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
+.track .hit{position:absolute;top:0;bottom:0;width:3px;background:var(--g)}
+.key{display:flex;gap:18px;flex-wrap:wrap;color:var(--dim);font-size:14px;margin-top:12px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.pipe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pipe.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.box{background:var(--card);border-radius:12px;padding:16px}
+.box b{display:block;font-size:16px;margin-bottom:4px}
+.box span{color:var(--dim);font-size:14.5px;line-height:1.4}
+.box.hot{background:#10233a}
+dl{margin:0} dt{font-weight:600;font-size:19px;margin:22px 0 4px} dd{margin:0;color:#d8d1c5}
+code{background:var(--line);padding:1px 6px;border-radius:4px;font-size:15px}
+footer{color:var(--dim);font-size:14px;margin-top:64px;padding-top:18px;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+@media(max-width:700px){.pipe,.pipe.four{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pair{grid-template-columns:1fr}}
+@media(max-width:560px){.row{grid-template-columns:6em 1fr 4em}}
+</style>
+</head>
+<body>
+<main>
+  <h1>A game that finds where robots <span class="g">fail</span>, and saves how to <span class="d">fix</span> it</h1>
+  <p class="lede">The whole build, in pictures. Every picture is a real frame from the build.</p>
+
+  <h2>The game</h2>
+  <p class="lede">Three players: a robot, a gremlin and a guardian.</p>
+
+  <section class="step">
+    <div class="say"><span class="n">1</span><p>The robot learned one job from perfect examples: pass the red cube from one hand to the other.</p></div>
+    <img src="1-works.jpg" alt="Two robot arms passing a red cube between them">
+  </section>
+
+  <section class="step">
+    <div class="say"><span class="n">2</span><p>The <span class="g">gremlin</span> drags the cube away. The robot keeps going with empty hands.</p></div>
+    <img src="2-lost.jpg" alt="Both arms reach toward each other with nothing, while the red cube sits alone on the table">
+    <span class="tag g">Saved as a test</span>
+  </section>
+
+  <section class="step">
+    <div class="say"><span class="n">3</span><p>The <span class="d">guardian</span> takes over the arm and finishes the job.</p></div>
+    <img src="3-rescue.jpg" alt="The right arm holds the cube up and the left arm reaches in to take it">
+    <span class="tag d">Saved as a lesson</span>
+  </section>
+
+  <section class="step">
+    <div class="say"><span class="n">4</span><p>You play it in a browser. The score counts real breaks, attacks the robot survived, and rescues.</p></div>
+    <img class="shot" src="4-game.jpg" alt="The game screen: two robot arms on a table, the word Rescued in the centre, and three score numbers at the top right">
+  </section>
+
+  <h2>How the robot thinks</h2>
+  <p class="lede">It looks at a picture, then plans a long list of moves.</p>
+
+  <section class="step">
+    <div class="say"><span class="n">5</span><p>Each time it looks, it plans its next 100 moves. That is 2 seconds. Then it moves without looking.</p></div>
+    <div class="panel">
+      <div class="tl"><p>Looks every 100 moves</p><div class="track" id="t100"></div></div>
+      <div class="tl"><p>Looks every 25 moves</p><div class="track" id="t25"></div></div>
+      <div class="key"><span><i style="background:var(--ink)"></i>the robot looks</span><span><i style="background:var(--g)"></i>the gremlin moves the cube</span><span><i style="background:#3a1a10"></i>the robot does not know yet</span></div>
+      <p class="note">One run is 400 moves, left to right. The longer the dark part, the more wrong moves the robot makes before it sees the change.</p>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="say"><span class="n">6</span><p>So we made it look more often. Same brain, no new training. It now survives half the attacks.</p></div>
+    <div class="panel">
+      <div class="row"><span>Looks every 100 moves</span><div class="bar"><i data-w="20" style="background:var(--g)"></i></div><b>4 / 20</b></div>
+      <div class="row"><span>Looks every 25 moves</span><div class="bar"><i data-w="50" style="background:var(--ok)"></i></div><b>10 / 20</b></div>
+      <div class="row"><span>Looks every 10 moves</span><div class="bar"><i data-w="15" style="background:var(--g)"></i></div><b>3 / 20</b></div>
+      <p class="note">Jobs finished out of 20 attacks it never saw before. Looking too often also hurts. We measured that, but we have not studied why.</p>
+    </div>
+    <p class="cap">This is why the game is fun now. An early attack often fails. A late attack, after the robot commits to the grab, breaks it.</p>
+  </section>
+
+  <h2>What the game saves</h2>
+  <p class="lede">Playing the game makes training data.</p>
+
+  <section class="step">
+    <div class="say"><span class="n">7</span><p>Every run is recorded. A robot team downloads one file and can train on it the same day.</p></div>
+    <img class="shot" src="5-data.jpg" alt="The data page: counts of episodes, breaks and rescues, bar charts of outcomes, and a download button">
+    <div class="pipe" style="margin-top:12px">
+      <div class="box"><b>The film of each run</b><span>What the camera saw, where each joint was, what move was made, and who was driving.</span></div>
+      <div class="box"><b>The list of runs</b><span>One line per run: clean, broken, recovered or rescued, and how far the robot got.</span></div>
+      <div class="box"><b>The tests</b><span>Every break, written so anyone can play the same attack again on a new robot brain.</span></div>
+    </div>
+  </section>
+
+  <h2>Where the picture comes from</h2>
+  <p class="lede">The game looks nice, but the nice part does no thinking.</p>
+
+  <section class="step">
+    <div class="say"><span class="n">8</span><p>A physics engine does the real work. The browser only draws what the engine says.</p></div>
+    <div class="pipe">
+      <div class="box"><b>1. The engine</b><span>MuJoCo works out how the arms and the cube move. It runs on the computer, 50 times a second.</span></div>
+      <div class="box"><b>2. The message</b><span>Each time, it sends where every robot part is: a position and a rotation.</span></div>
+      <div class="box hot"><b>3. The drawing</b><span>Three.js, a 3D drawing tool in the browser, puts each part in that place and adds light and shadow.</span></div>
+    </div>
+    <p class="cap">The picture cannot disagree with the engine, because the picture has no physics of its own.</p>
+  </section>
+
+  <h2>The same story in a second simulator</h2>
+  <p class="lede">Data is only useful if it can leave the game.</p>
+
+  <section class="step">
+    <div class="say"><span class="n">9</span><p>We took one saved break and one saved rescue, and played them again in Isaac Sim, in the cloud, on a platform called Antioch.</p></div>
+    <div class="pair">
+      <img src="6-antioch-break.jpg" alt="Isaac Sim render: a yellow arm moves to the goal with empty hands while the red cube sits at the drop point">
+      <img src="7-antioch-rescue.jpg" alt="Isaac Sim render: the yellow arm grasps the red cube at the drop point">
+    </div>
+    <p class="cap">Left: the break. Right: the rescue. The cube, the timing and the ending match the game. The arm is a different robot for now. A version with the same two-arm robot is in progress.</p>
+  </section>
+
+  <h2>It also works on cars</h2>
+  <p class="lede">The idea is not about arms. It is about any learned driver.</p>
+
+  <section class="step">
+    <div class="say"><span class="n">10</span><p>A learned driver runs a highway. Gremlins drop cones, brake hard in front, or cut in. A guardian takes the wheel.</p></div>
+    <img src="8-car.jpg" alt="The driving game: a blue car on a three-lane highway with traffic ahead and trees on both sides">
+    <p class="cap">Play made 10 saved breaks and 1 rescue. All 10 breaks crash again when replayed with no human.</p>
+  </section>
+
+  <h2>Did the lessons make the robot better?</h2>
+  <p class="lede">Not yet. Here is the honest score.</p>
+
+  <section class="step">
+    <div class="say"><span class="n">11</span><p>We trained the robot on 16 rescues. Then we gave it 20 new tests.</p></div>
+    <div class="panel">
+      <div class="row"><span>Before lessons</span><div class="bar"><i data-w="20" style="background:var(--g)"></i></div><b>4 / 20</b></div>
+      <div class="row"><span>After lessons</span><div class="bar"><i data-w="0" style="background:var(--d)"></i></div><b>0 / 20</b></div>
+      <p class="note">It got worse. Our rescues used a magnet grip: the cube sticks when the gripper closes nearby. The robot copied grips that only work with a magnet. The lesson for us: rescue data must be physically real.</p>
+    </div>
+  </section>
+
+  <h2>A bit more technically</h2>
+  <p class="lede">For the reader who wants the real words.</p>
+  <div class="pipe four" style="margin-bottom:24px">
+    <div class="box"><b>See</b><span>One camera image (640 by 480) and 14 joint angles.</span></div>
+    <div class="box"><b>Encode</b><span>A ResNet-18 reads the image. A transformer mixes it with the joints.</span></div>
+    <div class="box"><b>Plan</b><span>It outputs 100 joint targets at once, an "action chunk".</span></div>
+    <div class="box hot"><b>Learn</b><span>Compare its moves to the teacher's. Shrink the gap. Repeat.</span></div>
+  </div>
+  <dl>
+    <dt>The brain</dt>
+    <dd>ACT (Action Chunking with Transformers), the pretrained <code>lerobot/act_aloha_sim_transfer_cube_human</code>. It learned by copying 50 human demos. We did not change its weights for the live game.</dd>
+    <dt>Why one push breaks it</dt>
+    <dd>It only saw the states that perfect demos pass through. A push puts it in a state it never saw. Its next move is a bit wrong, which leads to a stranger state, and the errors pile up. Researchers call this covariate shift.</dd>
+    <dt>Why looking more often helps</dt>
+    <dd>We changed one number: how many planned moves it runs before it plans again (<code>n_action_steps</code>, from 100 to 25). The camera then sees the moved cube sooner, while a new reach is still possible.</dd>
+    <dt>Why rescues should fix the rest</dt>
+    <dd>This is the idea behind DAgger and HG-DAgger. Let the robot run. When it fails, a person takes over right there. Save those moments with the correct moves. Retrain on the old demos plus the rescues. The new data sits exactly where the robot was weakest.</dd>
+    <dt>The rescue itself</dt>
+    <dd>A person decides when to step in and clicks. A scripted helper then moves the arm with inverse kinematics: it works out the small joint changes that carry the gripper to the cube and on to the handover.</dd>
+    <dt>The saved data</dt>
+    <dd>A LeRobot dataset at 50 frames per second: the camera video, the joint state, the action, and a flag on every frame that says if a guardian was driving. Each break is also saved as a seed, an attack time and a drop point.</dd>
+    <dt>The Antioch replay</dt>
+    <dd>A script reads a break and a rescue, scales the cube positions into the other simulator's table, and plays the events at the same times. The run checks that each ending agrees with the recording.</dd>
+    <dt>The car</dt>
+    <dd>A pretrained DQN driver from Hugging Face in highway-env. It picks one of five actions once a second: lane left, lane right, faster, slower, hold. The guardian uses the same five actions, so rescue data fits the driver's own format.</dd>
+  </dl>
+
+  <footer>Real: the robot brain (pretrained ACT), the driving brain (pretrained DQN), the physics (MuJoCo, highway-env, Isaac Sim) and every score. Helped along: the arm rescue is a scripted helper that a person starts with one click, and its grip uses a magnet assist. In the Antioch replay, the arm follows a script and is a different robot from the game.</footer>
+</main>
+<script>
+{
+  const track = (id, every, hit) => {
+    const el = document.getElementById(id), total = 400;
+    const next = Math.ceil((hit + 1) / every) * every;
+    const add = (cls, left, width) => { const i = document.createElement("i"); i.className = cls; i.style.left = `${(100 * left) / total}%`; if (width != null) i.style.width = `${(100 * width) / total}%`; el.append(i); };
+    add("blind", hit, next - hit);
+    for (let s = 0; s < total; s += every) add("look", s);
+    add("hit", hit);
+  };
+  track("t100", 100, 110); track("t25", 25, 110);
+  requestAnimationFrame(() => document.querySelectorAll(".bar i").forEach((i) => { i.style.width = `${i.dataset.w}%`; }));
+}
+</script>
+</body>
+</html>

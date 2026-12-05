@@ -10,7 +10,14 @@
   :root { --bg:#100f0d; --ink:#f4efe6; --dim:#9a9388; --hot:#ff6a3d; --ok:#4cc27a; --blue:#58a9ff; --card:#1a1815; --line:#2a2620; }
   * { box-sizing:border-box; min-width:0; }
   body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Hanken Grotesk",ui-sans-serif,system-ui,sans-serif; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; }
-  main { max-width:1240px; margin:0 auto; padding:28px max(4vw,16px) 60px; }
+  main { max-width:1180px; margin:0 auto; padding:0 max(4vw,20px) 80px; }
+  nav { display:flex; align-items:center; gap:28px; padding:22px max(4vw,20px); } nav .brand { font-size:17px; font-weight:700; text-decoration:none; margin-right:auto; white-space:nowrap; color:var(--ink); } nav .g { color:var(--hot); } nav .d { color:var(--blue); } nav .amp { color:#5d574e; font-weight:400; }
+  nav a.l { color:var(--dim); text-decoration:none; font-weight:500; font-size:14px; white-space:nowrap; } nav a.l:hover, nav a.l.on { color:var(--ink); }
+  @media (max-width:640px) { nav { gap:14px 18px; flex-wrap:wrap; padding:16px 20px; } nav .brand { flex-basis:100%; } }
+  h3 { font-size:22px; letter-spacing:-.02em; margin:44px 0 6px; } .lead { color:var(--dim); max-width:75ch; margin-bottom:14px; }
+  .fmt { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:14px; } @media (max-width:980px) { .fmt { grid-template-columns:1fr; } }
+  td code, p code { background:#24201b; padding:1px 6px; border-radius:4px; font-size:12px; font-family:ui-monospace,Menlo,monospace; } td.wrap { white-space:normal; color:var(--dim); } .fmt td { white-space:normal; vertical-align:top; } .fmt td code { white-space:nowrap; } #tests td.num { text-align:left; }
+  tbody tr[data-id] { cursor:pointer; } tbody tr[data-id]:hover td { background:#ffffff08; }
   header { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; }
   h1 { font-size:30px; margin:0; letter-spacing:-.02em; font-weight:700; } h1 .g { color:var(--hot); } h1 .d { color:var(--blue); }
   a { color:var(--blue); }
@@ -44,8 +51,15 @@
 </style>
 </head>
 <body>
+<nav>
+  <a class="brand" href="/"><span class="g">Gremlin</span> <span class="amp">&amp;</span> <span class="d">Guardian</span></a>
+  <a class="l" href="/play">Arm game</a>
+  <a class="l" href="/car">Driver game</a>
+  <a class="l" href="/recordings">Recordings</a>
+  <a class="l on" href="/data">Data</a>
+</nav>
 <main>
-  <header><h1><span class="g">Gremlin</span> &amp; <span class="d">Guardian</span> data</h1><a href="/">back to the game</a></header>
+  <h1 style="margin:18px 0 0">Data and export</h1>
   <p id="finding">Loading...</p>
   <div class="kpis" id="kpis"></div>
   <div class="grid">
@@ -67,8 +81,30 @@ ds = LeRobotDataset("local/gremlin_guardian",
       <button class="ghost" id="copy">Copy</button>
     </div>
   </div>
+  <h3>What is in the export</h3>
+  <p class="lead">The zip holds three things. A training team needs no code from us to read them.</p>
+  <div class="fmt">
+    <div class="panel"><h2>1. The LeRobot dataset: one row per frame, 50 frames per second</h2>
+      <div class="scroll"><table><thead><tr><th>field</th><th>type</th><th>what it is</th></tr></thead><tbody>
+        <tr><td><code>observation.images.top</code></td><td>video, 480 x 640 x 3</td><td class="wrap">The top camera. It is the same image the policy receives.</td></tr>
+        <tr><td><code>observation.state</code></td><td>float32, 14</td><td class="wrap">Joint positions: 6 joints and 1 gripper for each arm.</td></tr>
+        <tr><td><code>action</code></td><td>float32, 14</td><td class="wrap">The joint targets that were executed on that frame.</td></tr>
+        <tr><td><code>intervention</code></td><td>float32, 1</td><td class="wrap">1.0 where a guardian drove. 0.0 where the policy drove.</td></tr>
+        <tr><td><code>task</code></td><td>text</td><td class="wrap">Names the outcome, for example "transfer the cube (attacked, rescued by a guardian)".</td></tr>
+        <tr><td><code>episode_index</code>, <code>frame_index</code>, <code>timestamp</code></td><td>standard</td><td class="wrap">The usual LeRobot bookkeeping fields.</td></tr>
+      </tbody></table></div>
+    </div>
+    <div class="panel"><h2>2. catalog.jsonl: one line per run (latest attacked run shown)</h2><pre id="sample">No attacked run yet.</pre></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><h2>3. tests.jsonl: every break as a test you can run again</h2>
+    <p class="lead" style="font-size:13px">Reset the sim with the seed. Run the policy. At <code>step</code>, hold the cube at (x, y) for <code>hold</code> steps. Pass means the transfer still completes.</p>
+    <div class="scroll"><table><thead><tr><th>from run</th><th>seed</th><th>attack step</th><th>hold steps</th><th>cube x (m)</th><th>cube y (m)</th></tr></thead><tbody id="tests"></tbody></table></div>
+  </div>
+
+  <h3>Every run</h3>
+  <p class="lead">Click a row to watch that run.</p>
   <div class="panel">
-    <h2>Every episode</h2>
+    <h2>All recorded runs</h2>
     <div class="filters" id="filters"></div>
     <div class="scroll"><table><thead><tr><th>#</th><th>outcome</th><th>seed</th><th>attack (step, x, y)</th><th>stage reached</th><th>frames</th><th>guardian frames</th><th>rescued by</th><th>time</th></tr></thead><tbody id="rows"></tbody></table></div>
   </div>
@@ -99,14 +135,18 @@ ds = LeRobotDataset("local/gremlin_guardian",
     $("filters").innerHTML = ["all", ...Object.keys(KINDS)].map((k) => `<button data-k="${k}" class="${k === filter ? "on" : ""}">${esc(k === "all" ? "all" : KINDS[k])}</button>`).join("");
     const shown = rows.filter((r) => filter === "all" || r.kind === filter).slice().reverse();
     $("rows").innerHTML = shown.map((r) => { const a = r.attacks[0];
-      return `<tr><td class="num">${esc(r.id)}</td><td><span class="k ${esc(r.kind)}">${esc(KINDS[r.kind] || r.kind)}</span></td><td class="num">${esc(r.seed)}</td>` +
+      return `<tr data-id="${esc(r.id)}"><td class="num">${esc(r.id)}</td><td><span class="k ${esc(r.kind)}">${esc(KINDS[r.kind] || r.kind)}</span></td><td class="num">${esc(r.seed)}</td>` +
         `<td>${a ? esc(`${a.step}, ${(a.drop || [a.x])[0].toFixed(2)}, ${(a.drop || [0, a.y])[1].toFixed(2)}`) : ""}</td><td>${esc(r.stage_reached)}</td>` +
         `<td class="num">${esc(r.frames)}</td><td class="num">${esc(r.intervention_frames)}</td><td>${esc(r.rescued_by || "")}</td><td>${esc(r.time.slice(11))}</td></tr>`; }).join("");
   }
-  async function load() { try { data = await (await fetch("/api/catalog")).json(); render(); } catch (e) { $("finding").textContent = "Could not load the catalog."; } }
+  async function load() { try { data = await (await fetch("/api/catalog")).json(); render();
+      const last = [...data.rows].reverse().find((r) => r.attacks.length); if (last) $("sample").textContent = JSON.stringify(last, null, 1);
+      const tests = await (await fetch("/api/tests")).json();
+      $("tests").innerHTML = tests.length ? tests.slice().reverse().map((t) => `<tr data-id="${esc(t.episode)}"><td class="num">${esc(t.episode)}</td><td class="num">${esc(t.seed)}</td><td class="num">${esc(t.step)}</td><td class="num">${esc(t.hold)}</td><td class="num">${esc(t.x.toFixed(3))}</td><td class="num">${esc(t.y.toFixed(3))}</td></tr>`).join("") : `<tr><td colspan="6" style="color:var(--dim)">No breaks yet.</td></tr>`; } catch (e) { $("finding").textContent = "Could not load the catalog."; } }
   $("filters").addEventListener("click", (e) => { const k = e.target.dataset?.k; if (k) { filter = k; render(); } });
   $("dl").addEventListener("click", () => { $("status").textContent = "building the dataset (encodes video, about 2 s per episode)..."; });
   $("copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("code").textContent); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Copy failed"; } });
+  document.addEventListener("click", (e) => { const tr = e.target.closest("tr[data-id]"); if (tr) location.href = `/recordings#${tr.dataset.id}`; });
   load(); setInterval(load, 5000);
 }
 </script>

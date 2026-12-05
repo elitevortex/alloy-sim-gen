@@ -418,13 +418,56 @@ async def index(_):
     return web.FileResponse(HERE / "index.html")
 
 
+def _episode_video(ep_id: int):
+    """Encode one recorded episode's top-camera frames to mp4 once, then serve it from disk."""
+    import subprocess
+    out = recorder.EXPORT / "videos" / f"ep_{ep_id:05d}.mp4"
+    src = recorder.EPISODES / f"ep_{ep_id:05d}.npz"
+    if out.exists() or not src.exists():
+        return out
+    out.parent.mkdir(exist_ok=True)
+    top = np.load(src)["top"]
+    tmp = out.with_suffix(".tmp.mp4")
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{top.shape[2]}x{top.shape[1]}",
+                    "-r", "50", "-i", "-", "-pix_fmt", "yuv420p", "-crf", "27", "-movflags", "+faststart", str(tmp)],
+                   input=top.tobytes(), check=True)
+    tmp.rename(out)
+    return out
+
+
+async def episode_video(request):
+    path = await asyncio.to_thread(_episode_video, int(request.match_info["id"]))
+    if not path.exists():
+        raise web.HTTPNotFound()
+    return web.FileResponse(path)
+
+
+async def tests_api(_):
+    import build_export
+    return web.json_response(list(build_export.test_cases(recorder.catalog())))
+
+
 async def on_start(app):
     app["sim"] = asyncio.create_task(sim_loop())
 
 
 SCENE = scene_description()
 app = web.Application()
-app.router.add_get("/", index)
+app.router.add_get("/", lambda _: web.FileResponse(HERE / "home.html"))
+app.router.add_get("/play", index)
+
+
+async def car(request):  # the driver game runs as its own server; CAR_URL is its public address when tunnelled
+    raise web.HTTPFound(os.environ.get("CAR_URL") or f"http://{request.host.split(':')[0]}:8790/")
+
+
+app.router.add_get("/car", car)
+app.router.add_get("/recordings", lambda _: web.FileResponse(HERE / "recordings.html"))
+app.router.add_get(r"/api/episode/{id:\d+}.mp4", episode_video)
+app.router.add_get("/api/tests", tests_api)
+app.router.add_static("/antioch/", HERE / "antioch_replay")
+app.router.add_static("/media/", HERE / "eli5")
+app.router.add_get("/site.css", lambda _: web.FileResponse(HERE / "site.css"))
 app.router.add_get("/ws", socket_handler)
 app.router.add_get("/scene.json", scene)
 app.router.add_get("/data", data_page)

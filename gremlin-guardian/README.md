@@ -59,6 +59,8 @@ python -m venv .venv && .venv/bin/pip install "lerobot[aloha]" aiohttp
 MUJOCO_GL=glfw .venv/bin/python app.py      # http://localhost:8788
 ```
 
+Pages: `/` is the hub, `/play` is the arm game, `/car` goes to the driver game (port 8790, or `CAR_URL`), `/recordings` plays any run again with the attack and takeover marked, `/data` shows the export format and the download. The arm game also plays on a phone: one finger drags the cube, two fingers move the camera.
+
 Play: left-drag the red cube to break the run. Press `T` to take over, then click to rescue. Right-drag orbits the camera.
 
 Fine-tune and evaluate:

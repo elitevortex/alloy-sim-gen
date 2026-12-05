@@ -2,16 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Gremlin & Guardian</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root { --bg:#100f0d; --panel:#1a1815; --ink:#f4efe6; --dim:#9a9388; --faint:#5d574e; --hot:#ff6a3d; --ok:#4cc27a; --blue:#58a9ff; --ease:cubic-bezier(.2,.8,.2,1); }
   * { box-sizing:border-box; margin:0; min-width:0; }
-  body { background:var(--bg); color:var(--ink); font:14px/1.45 "Hanken Grotesk",ui-sans-serif,system-ui,sans-serif; height:100vh; overflow:hidden; user-select:none; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; }
+  html, body { overscroll-behavior:none; }
+  body { -webkit-user-select:none; -webkit-touch-callout:none; background:var(--bg); color:var(--ink); font:14px/1.45 "Hanken Grotesk",ui-sans-serif,system-ui,sans-serif; height:100dvh; overflow:hidden; user-select:none; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; }
   main { position:fixed; inset:0; background:radial-gradient(ellipse 70% 60% at 50% 45%, #2a2621 0%, #171512 55%, #0d0c0a 100%); }
-  canvas { display:block; width:100%; height:100%; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; }
   .ui { position:absolute; pointer-events:none; }
   .ui > * { pointer-events:auto; }
 
@@ -75,7 +76,17 @@
   aside p { color:#cfc8bc; font-size:13.5px; } aside p + p { margin-top:8px; }
   #close { position:absolute; top:22px; right:22px; background:#ffffff14; color:var(--ink); width:30px; height:30px; border-radius:8px; font-size:16px; line-height:1; }
   #feed { display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:var(--dim); }
-  @media (max-width:1000px) { #dock { max-width:calc(100vw - 52px); bottom:200px; } #status { top:76px; width:min(420px,90vw); } #score { gap:16px; } }
+  @media (max-width:1000px) { #dock { max-width:calc(100vw - 52px); } #eye { bottom:96px; width:150px; } #left { bottom:96px; } }
+  @media (max-width:700px) {
+    #brand { top:14px; left:16px; } h1 { font-size:15px; } #who { display:none; }
+    #score { top:12px; right:16px; gap:14px; } #score b { font-size:22px; } #score span { display:none; }
+    #status { top:54px; width:calc(100vw - 32px); } #stages div { font-size:11px; } #meta { display:none; }
+    #dock { left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); transform:none; max-width:none; padding:8px 8px 8px 14px; justify-content:space-between; }
+    #help { white-space:normal; font-size:13px; line-height:1.3; } #take { padding:14px 16px; } #take kbd { display:none; }
+    #eye { right:12px; bottom:calc(86px + env(safe-area-inset-bottom)); width:104px; } #eye span { display:none; }
+    #left { left:12px; bottom:calc(86px + env(safe-area-inset-bottom)); width:calc(100vw - 150px); gap:8px; } #note { display:none; }
+    #banner span { font-size:14px; padding:0 24px; }
+  }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation-duration:.01s !important; } }
 </style>
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }</script>
@@ -85,7 +96,7 @@
   <div class="ui" id="fx"></div>
   <div class="ui" id="time"><i></i></div>
   <div class="ui" id="brand">
-    <h1><span class="g">Gremlin</span> <span class="amp">&amp;</span> <span class="d">Guardian</span></h1>
+    <h1><a href="/" style="all:unset;cursor:pointer"><span class="g">Gremlin</span> <span class="amp">&amp;</span> <span class="d">Guardian</span></a></h1>
     <div id="who">Playing as <input id="name" value="player" maxlength="14" spellcheck="false" aria-label="Your name"></div>
   </div>
   <div class="ui" id="status">
@@ -101,7 +112,7 @@
   <div class="ui" id="banner"><div><b></b><span></span></div></div>
   <div class="ui" id="left">
     <div id="toasts"></div>
-    <div id="links"><button id="info">How it works</button><a href="/data">Data and export</a></div>
+    <div id="links"><button id="info">How it works</button><a href="/recordings">Recordings</a><a href="/data">Data</a></div>
     <div id="note">Real: the ACT policy and the MuJoCo physics. Mocked: the rescue is a scripted expert with a magnet grasp.</div>
   </div>
   <div class="ui" id="dock"><div id="help"></div><button id="take"><span>Take over</span><kbd>T</kbd></button></div>
@@ -145,6 +156,8 @@ const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 20); camera.up.set(0, 0,
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
 controls.enableDamping = true;
+controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_ROTATE };  // one finger plays, two fingers move the camera
+const TOUCH = matchMedia("(pointer:coarse)").matches;
 
 scene.add(new THREE.HemisphereLight(0xfff4e6, 0x2a241c, 0.6));
 const sun = new THREE.DirectionalLight(0xfff1dc, 2.2);
@@ -183,6 +196,7 @@ const p = res.cam_pos, cm = res.cam_mat;
 const fwd = new THREE.Vector3(-cm[2], -cm[5], -cm[8]);
 controls.target.copy(new THREE.Vector3(...p).addScaledVector(fwd, 0.9));
 camera.position.set(...p).addScaledVector(fwd, -0.12).add(new THREE.Vector3(0, 0, 0.12)); camera.fov = res.fovy; controls.update();
+const baseOff = camera.position.clone().sub(controls.target);
 
 const ring = new THREE.Mesh(new THREE.RingGeometry(0.018, 0.026, 40), new THREE.MeshBasicMaterial({ color: 0x4aa3ff, transparent: true, opacity: 0.9 }));
 ring.visible = false; scene.add(ring);
@@ -201,21 +215,21 @@ function applyPoses(s) {
     m.matrix.copy(tmp); m.matrixWorldNeedsUpdate = true;
   });
 }
-function resize() { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+function resize() { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.position.copy(controls.target).addScaledVector(baseOff, Math.max(1, 0.8 / camera.aspect)); camera.updateProjectionMatrix(); }  // narrow screens: step back so both arms fit
 addEventListener("resize", resize); resize();
 window.cubeOnScreen = () => { const v = new THREE.Vector3().setFromMatrixPosition(cube.matrix).project(camera), r = el0.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
 const cubePos = new THREE.Vector3();
 renderer.setAnimationLoop((t) => {
   controls.update();
   cubePos.setFromMatrixPosition(cube.matrix);
-  halo.visible = mode !== "GUARDIAN" && (dragging || !everDragged) && cubePos.z < 0.08;
+  halo.visible = mode !== "GUARDIAN" && (dragging || !everDragged) && cubePos.z < 0.08 && cubePos.z > 0;
   if (halo.visible) { const k = dragging ? 1.15 : 1 + 0.25 * (0.5 + 0.5 * Math.sin(t / 380)); halo.scale.setScalar(k); halo.material.opacity = dragging ? 0.9 : 0.75 - 0.5 * (k - 1) / 0.25; halo.position.set(cubePos.x, cubePos.y, 0.003); }
   mat.box.emissiveIntensity += ((dragging ? 0.55 : hovering ? 0.22 : 0) - mat.box.emissiveIntensity) * 0.2;
   renderer.render(scene, camera);
 });
 
 // ---- input: raycasts in sim world coordinates ----
-const ws = new WebSocket(`ws://${location.host}/ws`);
+const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
 $("name").value = localStorage.getItem("gg-name") || "player";
 $("name").addEventListener("input", () => localStorage.setItem("gg-name", $("name").value));
 $("name").addEventListener("keydown", (e) => { if (e.key === "Enter") $("name").blur(); });
@@ -227,10 +241,11 @@ const onPlane = (z) => ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(
 const el = renderer.domElement;
 el.addEventListener("contextmenu", (e) => e.preventDefault());
 el.addEventListener("pointerdown", (e) => {
-  if (e.button !== 0) return; aim(e);
+  if (e.button !== 0 || !e.isPrimary) return; aim(e);
   if (mode === "GUARDIAN") { send({ type: "guard", snap: true }); return; }
   cube.updateMatrixWorld(true);
-  if (!ray.intersectObject(cube).length) return;
+  const [cx, cy] = window.cubeOnScreen(), near = Math.hypot(e.clientX - cx, e.clientY - cy) < (e.pointerType === "touch" ? 48 : 0);
+  if (!ray.intersectObject(cube).length && !near) return;
   dragging = true; everDragged = true; $("fx").classList.add("attack"); setTimeout(() => $("fx").classList.remove("attack"), 180); el.setPointerCapture(e.pointerId); el.style.cursor = "grabbing";
   if (onPlane(0.05)) send({ type: "drag", x: hit.x, y: hit.y, start: true });
 });
@@ -241,6 +256,7 @@ el.addEventListener("pointermove", (e) => {
   if (mode === "GUARDIAN" && onPlane(0.035)) send({ type: "guard", x: hit.x, y: hit.y });
   else if (dragging && onPlane(0.05)) send({ type: "drag", x: hit.x, y: hit.y });
 });
+el.addEventListener("pointercancel", () => { if (dragging) { dragging = false; send({ type: "release" }); } });
 el.addEventListener("pointerup", () => { if (dragging) { dragging = false; el.style.cursor = ""; send({ type: "release" }); } });
 el.addEventListener("wheel", (e) => { if (mode === "GUARDIAN") { e.preventDefault(); send({ type: "guard", dz: e.deltaY > 0 ? -0.01 : 0.01 }); } }, { passive: false });
 $("take").onclick = () => send({ type: mode === "GUARDIAN" ? "handback" : "takeover" });
@@ -296,7 +312,7 @@ ws.onmessage = (e) => {
     $("mode").textContent = m.snap ? `Rescue: ${SNAP[m.snap] || m.snap}` : g ? "You are driving the right arm" : "The policy is driving";
     $("take").firstElementChild.textContent = g ? "Hand back" : "Take over"; $("take").lastElementChild.textContent = g ? "H" : "T";
     $("take").className = g ? "back" : "";
-    $("help").innerHTML = m.snap ? "The rescue is running. Watch it finish the handover." : g ? `<b>Click</b> to start the rescue. Gripper ${m.guard.grip ? "open" : "closed"}, height ${(m.guard.z * 100).toFixed(0)} cm.` : everDragged ? "<b>Drag the cube</b> to attack. Take over when it fails." : "<b>Drag the red cube</b> away to break the robot.";
+    $("help").innerHTML = m.snap ? "The rescue is running. Watch it finish the handover." : g ? `<b>${TOUCH ? "Tap" : "Click"}</b> to start the rescue. Gripper ${m.guard.grip ? "open" : "closed"}, height ${(m.guard.z * 100).toFixed(0)} cm.` : everDragged ? "<b>Drag the cube</b> to attack. Take over when it fails." : "<b>Drag the red cube</b> away to break the robot.";
     $("meta").textContent = `Run ${m.episode}`;
     $("time").firstElementChild.style.width = `${(100 * m.step) / m.max}%`;
     [...$("stages").children].forEach((d, i) => d.classList.toggle("on", m.reward > i));
