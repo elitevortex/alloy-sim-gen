@@ -87,6 +87,7 @@
     #left { left:12px; bottom:calc(86px + env(safe-area-inset-bottom)); width:calc(100vw - 150px); gap:8px; } #note { display:none; }
     #banner span { font-size:14px; padding:0 24px; }
   }
+  body.embed .ui:not(#fx) { display:none; } body.embed main { background:none; } body.embed { background:transparent; }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation-duration:.01s !important; } }
 </style>
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }</script>
@@ -158,6 +159,8 @@ controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MO
 controls.enableDamping = true;
 controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_ROTATE };  // one finger plays, two fingers move the camera
 const TOUCH = matchMedia("(pointer:coarse)").matches;
+const EMBED = new URLSearchParams(location.search).has("embed");
+if (EMBED) { document.body.classList.add("embed"); controls.enableZoom = false; controls.autoRotate = !matchMedia("(prefers-reduced-motion:reduce)").matches; controls.autoRotateSpeed = 0.5; }
 
 scene.add(new THREE.HemisphereLight(0xfff4e6, 0x2a241c, 0.6));
 const sun = new THREE.DirectionalLight(0xfff1dc, 2.2);
@@ -196,6 +199,7 @@ const p = res.cam_pos, cm = res.cam_mat;
 const fwd = new THREE.Vector3(-cm[2], -cm[5], -cm[8]);
 controls.target.copy(new THREE.Vector3(...p).addScaledVector(fwd, 0.9));
 camera.position.set(...p).addScaledVector(fwd, -0.12).add(new THREE.Vector3(0, 0, 0.12)); camera.fov = res.fovy; controls.update();
+if (new URLSearchParams(location.search).has("embed")) { camera.position.copy(controls.target).add(new THREE.Vector3(0.62, -0.86, 0.5)); controls.update(); }
 const baseOff = camera.position.clone().sub(controls.target);
 
 const ring = new THREE.Mesh(new THREE.RingGeometry(0.018, 0.026, 40), new THREE.MeshBasicMaterial({ color: 0x4aa3ff, transparent: true, opacity: 0.9 }));
@@ -215,7 +219,7 @@ function applyPoses(s) {
     m.matrix.copy(tmp); m.matrixWorldNeedsUpdate = true;
   });
 }
-function resize() { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.position.copy(controls.target).addScaledVector(baseOff, Math.max(1, 0.8 / camera.aspect)); camera.updateProjectionMatrix(); }  // narrow screens: step back so both arms fit
+function resize() { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.position.copy(controls.target).addScaledVector(baseOff, Math.max(1, 0.8 / camera.aspect)); if (document.body.classList.contains("embed")) { if (camera.aspect > 1.25) camera.setViewOffset(r.width, r.height, -r.width * 0.17, r.height * 0.04, r.width, r.height); else camera.setViewOffset(r.width, r.height, 0, r.height * 0.16, r.width, r.height); } camera.updateProjectionMatrix(); }  // narrow screens: step back so both arms fit
 addEventListener("resize", resize); resize();
 window.cubeOnScreen = () => { const v = new THREE.Vector3().setFromMatrixPosition(cube.matrix).project(camera), r = el0.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
 const cubePos = new THREE.Vector3();
@@ -307,7 +311,8 @@ ws.onmessage = (e) => {
     if (m.img) $("eyeimg").src = `data:image/jpeg;base64,${m.img}`;
     mode = m.mode;
     const g = mode === "GUARDIAN";
-    stage.classList.toggle("guardian", g); controls.enableZoom = !g;
+    stage.classList.toggle("guardian", g); controls.enableZoom = !g && !EMBED;
+    if (EMBED && m.step % 10 === 0) parent.postMessage({ gg: "frame", episode: m.episode, mode: m.mode, reward: m.reward }, location.origin);
     if (g) { guardZ = m.guard.z; ring.visible = !!m.guard.xy; if (m.guard.xy) { ring.position.set(m.guard.xy[0], m.guard.xy[1], 0.035); const h = m.guard.z - 0.035; dot.position.z = h; stem.scale.y = h; stem.position.z = h / 2; } } else ring.visible = false;
     $("mode").textContent = m.snap ? `Rescue: ${SNAP[m.snap] || m.snap}` : g ? "You are driving the right arm" : "The policy is driving";
     $("take").firstElementChild.textContent = g ? "Hand back" : "Take over"; $("take").lastElementChild.textContent = g ? "H" : "T";
@@ -320,7 +325,7 @@ ws.onmessage = (e) => {
     setNum("s-breaks", s.breaks_saved); setNum("s-survived", s.survived || 0); setNum("s-rescues", s.rescues);
   }
   if (m.type === "event") feed(m.text);
-  if (m.type === "result") { const hit = banner(m.text, m.cls); feed(`Run ${m.episode}: ${hit ? hit[0] : "Clean run"}`, m.cls); }
+  if (m.type === "result") { const hit = banner(m.text, m.cls); if (EMBED) parent.postMessage({ gg: "result", title: hit ? hit[0] : "Clean run", sub: hit ? hit[1] : "", cls: m.cls }, location.origin); feed(`Run ${m.episode}: ${hit ? hit[0] : "Clean run"}`, m.cls); }
 };
 </script>
 </body>

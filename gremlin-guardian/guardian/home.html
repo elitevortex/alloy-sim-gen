@@ -84,9 +84,38 @@
     .replay { grid-template-columns:1fr; gap:32px; }
     .acts .btn { flex:1 1 200px; justify-content:center; }
   }
+
+  .stage { position:relative; height:100svh; min-height:620px; overflow:hidden; background:radial-gradient(ellipse 60% 60% at 62% 48%, #2b2722 0%, #171512 55%, #0d0c0a 100%); }
+  .stage iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .stage .scrim { position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg, #0d0c0af2 0%, #0d0c0ab0 28%, #0d0c0a00 58%), linear-gradient(0deg, #100f0d 0%, #100f0d00 22%); }
+  .stage nav { position:absolute; top:0; left:0; right:0; z-index:2; }
+  .stage .copy { position:absolute; left:max(4vw,20px); bottom:clamp(56px,11vh,120px); max-width:min(760px,58vw); pointer-events:none; z-index:1; }
+  .stage .copy a { pointer-events:auto; }
+  .stage h1 { font-size:clamp(44px,6.6vw,104px); line-height:.94; letter-spacing:-.04em; font-weight:700; text-wrap:balance; }
+  .stage .lede { margin-top:22px; font-size:clamp(17px,1.5vw,21px); color:#d9d2c6; max-width:44ch; }
+  .stage .acts { margin-top:28px; display:flex; gap:10px; flex-wrap:wrap; }
+  .livebar { display:flex; align-items:center; gap:10px; margin-bottom:22px; font-size:14px; font-weight:500; color:#d9d2c6; }
+  .livebar i { width:8px; height:8px; border-radius:50%; background:var(--ok); animation:pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity:.25; } }
+  .flash { position:absolute; right:max(4vw,20px); top:96px; text-align:right; pointer-events:none; opacity:0; transform:translateY(8px); transition:opacity .4s var(--ease), transform .4s var(--ease); }
+  .flash.on { opacity:1; transform:none; }
+  .flash b { display:block; font-size:clamp(34px,4.4vw,64px); font-weight:700; letter-spacing:-.03em; line-height:1; }
+  .flash span { display:block; margin-top:8px; color:#d9d2c6; font-size:15px; max-width:30ch; margin-left:auto; }
+  .stage .hint { position:absolute; right:max(4vw,20px); bottom:26px; font-size:13px; color:var(--dim); pointer-events:none; }
+  .how { padding-top:clamp(48px,8vh,96px); }
+  @media (max-width:820px) {
+    .stage .scrim { background:linear-gradient(0deg, #0d0c0af5 0%, #0d0c0ad0 38%, #0d0c0a00 66%); }
+    .stage .copy { max-width:none; right:20px; bottom:54px; } .stage h1 { font-size:clamp(38px,11vw,60px); }
+    .stage .hint { left:20px; right:auto; bottom:18px; } .flash { top:120px; }
+  }
+  @media (prefers-reduced-motion:reduce) { .livebar i { animation:none; } }
+  .flash.fail b { color:var(--hot); } .flash.win b { color:var(--ok); } .flash.rescue b { color:var(--blue); }
 </style>
 </head>
 <body>
+<header class="stage">
+  <iframe src="/play?embed" title="The live robot simulation. Drag the red cube to break the run." loading="eager"></iframe>
+  <div class="scrim" aria-hidden="true"></div>
 <nav>
   <a class="brand" href="/"><span class="g">Gremlin</span> <span class="amp">&amp;</span> <span class="d">Guardian</span></a>
   <a class="l" href="/play">Arm game</a>
@@ -94,12 +123,17 @@
   <a class="l" href="/recordings">Recordings</a>
   <a class="l" href="/data">Data</a>
 </nav>
-<main>
-  <section class="hero">
+  <div class="copy">
+    <p class="livebar"><i></i><span id="livetxt">Live simulation</span></p>
     <h1>Robots fail on what nobody thought to test. <span class="g">Find it first.</span></h1>
-    <p class="lede">A real robot policy runs live in a physics simulator. You break it, then you take over the arm and rescue it. The game saves every break as a test and every rescue as a lesson that any robot team can use.</p>
-    <div class="acts"><a class="btn" href="/play">Play the robot arm game</a><a class="btn quiet" href="/car">Try it on a car</a></div>
-
+    <p class="lede">This robot is running right now. Drag the red cube and watch a real policy lose its grip on the world.</p>
+    <div class="acts"><a class="btn" href="/play">Play the full game</a><a class="btn quiet" href="/car">Try it on a car</a></div>
+  </div>
+  <p class="flash" id="flash" aria-live="polite"><b></b><span></span></p>
+  <p class="hint">Drag the red cube. Two fingers or right-drag to look around.</p>
+</header>
+<main>
+  <section class="how" aria-label="One run in three moments">
     <div class="run" role="group" aria-label="One run of the arm game in three moments">
       <figure>
         <img src="/media/1-works.jpg" width="540" height="270" alt="Two robot arms pass a red cube from one gripper to the other">
@@ -115,7 +149,6 @@
       </figure>
     </div>
   </section>
-
   <section class="live" aria-label="Recorded so far in the arm game">
     <p class="tally" id="live" aria-live="polite"></p>
   </section>
@@ -169,6 +202,14 @@
 </main>
 <script>
 {
+  const MODES = { POLICY: "The policy is driving", GUARDIAN: "A person is driving" };
+  let flashT;
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || !e.data.gg) return;
+    if (e.data.gg === "frame") document.getElementById("livetxt").textContent = `Live simulation, run ${Number(e.data.episode)}. ${MODES[e.data.mode] || ""}`;
+    if (e.data.gg === "result" && !["Clean run", "It failed alone"].includes(e.data.title)) { const f = document.getElementById("flash"); f.className = `flash on ${["win", "fail", "rescue"].includes(e.data.cls) ? e.data.cls : ""}`; f.firstElementChild.textContent = e.data.title; f.lastElementChild.textContent = e.data.sub; clearTimeout(flashT); flashT = setTimeout(() => f.className = "flash", 3200); }
+  });
+
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const el = document.getElementById("live");
   const num = (v, c) => `<b class="${c || ""}">${esc(v)}</b>`, s = (n, one, many) => (n === 1 ? one : many);
