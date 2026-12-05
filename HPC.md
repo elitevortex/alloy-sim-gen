@@ -30,7 +30,8 @@ uv run antioch scenario run falling_cube --no-stream   # smoke test on GPU
 ```
 
 - `setup_project.py` writes a unique project ID to `antioch.yaml` per checkout, so each person's runs are a separate console project. It is gitignored; do not commit it.
-- `antioch setup` installs agent skills and MCP config (Isaac 6 docs, URDF→USD conversion) for Claude Code / Codex into gitignored `.claude/`, `.agents/`, `.codex/` and `.mcp.json`. Rerun it after dependency changes.
+- `antioch setup` installs agent skills and MCP config (Isaac 6 docs, URDF→USD conversion) for Claude Code / Codex into gitignored `.claude/`, `.agents/`, `.codex/` and `.mcp.json`. Rerun it after dependency changes. Run it after `setup_project.py`; without `antioch.yaml` it may also write a `hello.py`.
+- It also adds a `[[tool.uv.index]]` block named `antioch` (`https://packages.antioch.com/simple/`, Antioch's private package index) to the tracked `pyproject.toml`, once it has stored your index token. Do not commit that change: the SDK's own source notes that an index uv cannot sign in to fails installs with a 401, so it would break anyone who has not yet run setup. `uv.lock` is not touched on the prod deployment, and `uv sync --locked` still works with the block present. It does not touch `CLAUDE.md` or `AGENTS.md`. (Checked with `--dry-run` on SDK 0.6.21 and by reading its source.)
 - If uv fails with `invalid peer certificate: UnknownIssuer`, add `--native-tls` (or set `UV_NATIVE_TLS=1`).
 
 ## Running
