@@ -114,6 +114,31 @@
   .win { color:var(--ok); } .fail { color:var(--hot); } .rescue { color:var(--blue); }
   @media (max-width:1640px) { #left { bottom:140px; } }
   @media (max-width:1280px) { #power { display:none; } #eye { width:220px; bottom:140px; } #isaac { width:220px; bottom:352px; } #left { width:230px; } main.swap > canvas { width:220px; bottom:352px; } }
+  #pad { display:none; gap:5px; } #pad button { flex:1; padding:12px 4px; border-radius:9px; background:#58a9ff38; font-weight:600; font-size:13px; text-align:center; touch-action:manipulation; } #pad button:active { background:var(--blue); color:#0e1013; }
+  @media (pointer:coarse) { main.guardian #pad { display:flex; } }
+  @media (max-width:700px) {
+    #brand { top:12px; left:12px; } h1 { font-size:13px; } #who { display:none; }
+    #score { top:10px; right:12px; gap:12px; } #score b { font-size:18px; } #score span { display:none; }
+    #status { top:40px; width:92vw; } #dash { margin-top:6px; } #dash b { font-size:15px; } #dash div { font-size:10px; padding-top:6px; } #meta { margin-top:4px; }
+    #dock { bottom:8px; flex-direction:column; align-items:stretch; gap:6px; padding:8px; width:calc(100vw - 16px); max-width:none; }
+    .atk { grid-template-columns:repeat(5,1fr); gap:4px; } .atk button { padding:7px 3px; white-space:normal; text-align:center; font-size:11px; min-height:44px; touch-action:manipulation; } .atk kbd, #take kbd { display:none; } .atk button small { font-size:9.5px; }
+    #take { justify-content:center; padding:12px; } main.guardian #pad { display:flex; }
+    #left { left:12px; bottom:182px; width:44vw; gap:8px; } #note { display:none; } #help { font-size:12px; } #links { flex-wrap:wrap; gap:6px 12px; font-size:12px; }
+    main.guardian #left, main.guardian #eye { bottom:232px; } main.guardian #isaac, main.guardian.swap > canvas { bottom:342px; }
+    #eye { right:8px; bottom:182px; width:34vw; } #eye > span { display:none; } #q i { height:18px; } #q div { font-size:7.5px; }
+    #isaac { right:8px; bottom:292px; width:34vw; } #isaac > span { display:none; } main.swap > canvas { right:8px; bottom:292px; width:34vw; }
+    #verdict small { font-size:13px; padding:0 16px; } #banner { bottom:auto; top:150px; font-size:13px; }
+  }
+  #pv { display:none; }
+  @media (max-width:700px) {
+    .atk { display:flex; overflow-x:auto; gap:6px; scrollbar-width:none; scroll-snap-type:x proximity; margin:0 -8px; padding:0 8px; } .atk::-webkit-scrollbar { display:none; }
+    .atk button { flex:0 0 auto; min-width:92px; min-height:50px; padding:8px 12px; font-size:13px; white-space:nowrap; scroll-snap-align:start; } .atk button small { font-size:10.5px; }
+    #left { left:12px; right:12px; width:auto; bottom:138px; gap:6px; } #help { font-size:12.5px; max-width:60vw; } #links { flex-wrap:nowrap; gap:16px; font-size:12.5px; } #pv { display:inline; }
+    #links button { padding:8px 0; } .kh, #swap { display:none !important; }
+    #eye, #isaac, main.swap > canvas { display:none; } main.pv #eye { display:block; right:8px; bottom:188px; width:44vw; } main.pv #isaac:not([hidden]) { display:block; right:8px; bottom:auto; top:128px; width:44vw; }
+    main.pv #help { max-width:46vw; } main.guardian #left { bottom:192px; } main.guardian.pv #eye { bottom:242px; }
+    main.replay #eye { display:block; right:8px; bottom:12px; width:44vw; }
+  }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation-duration:.01s !important; } }
 </style>
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }</script>
@@ -143,7 +168,7 @@
     <div id="toasts"></div>
     <div id="help"></div>
     <button id="again" hidden onclick="location.reload()">Play again</button>
-    <div id="links"><button id="info">How it works</button><button id="restart">Restart (R)</button><button id="mute">Sound on (M)</button><button id="swap" hidden>Swap views (V)</button></div>
+    <div id="links"><button id="info">How it works</button><button id="restart">Restart<span class="kh"> (R)</span></button><button id="mute">Sound on<span class="kh"> (M)</span></button><button id="swap" hidden>Swap views (V)</button><button id="pv">Policy view</button></div>
     <div id="note">Real: the learned policy and the highway-env physics. Scripted: the three attacks. Decoration: the car model, scenery and sound.</div>
   </div>
   <div class="ui" id="dock">
@@ -160,6 +185,7 @@
       <button id="triplet">Triple T <kbd>0</kbd><small id="c-triplet"></small></button>
       <button id="surprise">Surprise <kbd>8</kbd><small id="c-surprise"></small></button>
     </div>
+    <div id="pad"><button data-steer="LANE_LEFT">Left</button><button data-steer="SLOWER">Slower</button><button data-steer="FASTER">Faster</button><button data-steer="LANE_RIGHT">Right</button></div>
     <button id="take"><span>Take over</span><kbd>T</kbd></button>
   </div>
   <div class="ui" id="isaac" hidden>
@@ -840,7 +866,8 @@ for (const k of KINDS.slice(1)) $(k).onclick = () => send({ type: "attack", atta
 $("cone").onclick = () => send({ type: "attack", attack: "cone", x: egoPos.x + 45, y: egoPos.z });
 $("take").onclick = () => send({ type: mode === "GUARDIAN" ? "handback" : "takeover" });
 $("restart").onclick = () => send({ type: "restart" });
-const setMute = () => { muted = !muted; $("mute").textContent = muted ? "Sound off (M)" : "Sound on (M)"; };
+$("pv").onclick = () => $("pv").textContent = $("stage").classList.toggle("pv") ? "Hide policy view" : "Policy view";
+const setMute = () => { muted = !muted; $("mute").innerHTML = `Sound ${muted ? "off" : "on"}<span class="kh"> (M)</span>`; };
 const setSwap = (on) => stage.classList.toggle("swap", on ?? !stage.classList.contains("swap"));
 $("swap").onclick = () => setSwap(); $("isaacimg").onclick = () => setSwap();
 $("info").onclick = () => $("sheet").classList.add("open"); $("close").onclick = () => $("sheet").classList.remove("open");
@@ -860,6 +887,8 @@ addEventListener("keydown", (e) => {
   if (k === "v" && !$("isaac").hidden) setSwap();
   if (STEER[k]) { e.preventDefault(); if (mode !== "GUARDIAN") send({ type: "takeover" }); send({ type: "steer", action: STEER[k] }); tone(520, 0.05, "square", 0.04); }
 });
+
+for (const b of document.querySelectorAll("#pad button")) b.addEventListener("click", () => { send({ type: "steer", action: b.dataset.steer }); tone(520, 0.05, "square", 0.04); });
 
 // ---------- HUD ----------
 function feed(text, cls = "") { const d = document.createElement("div"); d.className = cls; d.textContent = text; $("feed").prepend(d); while ($("feed").children.length > 40) $("feed").lastChild.remove(); }
@@ -915,7 +944,7 @@ ws.onmessage = (e) => {
     slowMo = m.slow; stage.classList.toggle("slow", slowMo); stage.classList.toggle("guardian", g);
     $("mode").textContent = g ? "You are driving" : "The policy is driving"; drawSee(m);
     $("take").innerHTML = g ? "<span>Hand back</span><kbd>H</kbd>" : "<span>Take over</span><kbd>T</kbd>"; $("take").className = g ? "back" : "";
-    $("help").textContent = g ? "You have the wheel. Survive to the end of the run to save the rescue." : "Click the road ahead to drop a cone, or use an attack below.";
+    $("help").textContent = g ? "You have the wheel. Survive to the end of the run to save the rescue." : (matchMedia("(pointer:coarse)").matches ? "Tap the road to drop a cone, or pick an attack below." : "Click the road ahead to drop a cone, or use an attack below.");
     if (REPLAY !== null) { $("help").textContent = `Replay of saved test ${+REPLAY + 1}`; if (m.step % 4 === 0) tellParent(m.step, m.end_step, false); }
     $("meta").textContent = `Run ${m.episode} · ${(m.step / m.hz).toFixed(1)} of ${(m.max / m.hz).toFixed(0)} s`;
     $("time").firstElementChild.style.width = `${(100 * m.step) / m.max}%`;
