@@ -55,7 +55,7 @@
   #help { color:var(--dim); font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #help b { color:var(--ink); font-weight:600; }
   button { font:inherit; border:0; cursor:pointer; }
   #take { flex:none; display:flex; align-items:center; gap:10px; padding:10px 12px 10px 16px; border-radius:9px; font-weight:600; background:var(--ink); color:#0e1013; transition:transform .12s var(--ease), background .2s; }
-  #take { background:linear-gradient(180deg,#fafbfc,#aab0b9); box-shadow:inset 0 1px 0 #fff, 0 1px 0 #0008; } #take:hover { filter:brightness(1.08); } #take:active { transform:scale(.97); }
+  #take:hover { background:#fff; } #take:active { transform:scale(.97); }
   #take.back { background:var(--blue); }
   kbd { font:600 11px ui-monospace,Menlo,monospace; padding:2px 6px; border-radius:5px; background:#0e10131f; }
   aside kbd { background:#ffffff1a; color:var(--ink); }
@@ -95,8 +95,6 @@
     --copper:linear-gradient(180deg,#ffd9bf 0%,#f29a68 36%,#a9552c 62%,#e9895a 100%);
     --steel:linear-gradient(180deg,#eef6ff 0%,#a9c9ee 36%,#567aa3 62%,#9cc0ea 100%);
     --mint:linear-gradient(180deg,#eafff4 0%,#a6e2c4 36%,#4f9274 62%,#93d6b4 100%); }
-  .mt, h1 .g, h1 .d, #score b, #banner b, .brand .g, .brand .d, h2 { -webkit-background-clip:text; background-clip:text; color:transparent !important; background-image:var(--silver); }
-  h1 .g, .brand .g, #score .g b { background-image:var(--copper); } h1 .d, .brand .d, #score .d b { background-image:var(--steel); } #score .r b { background-image:var(--mint); }
   @media (max-width:1150px) and (min-width:701px) { #score { gap:18px; } #score span { display:none; } }
 </style>
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }</script>
@@ -169,7 +167,7 @@ controls.enableDamping = true;
 controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_ROTATE };  // one finger plays, two fingers move the camera
 const TOUCH = matchMedia("(pointer:coarse)").matches;
 const EMBED = new URLSearchParams(location.search).has("embed");
-if (EMBED) { document.body.classList.add("embed"); controls.enableZoom = false; controls.autoRotate = !matchMedia("(prefers-reduced-motion:reduce)").matches; controls.autoRotateSpeed = 0.5; }
+if (EMBED) { document.body.classList.add("embed"); addEventListener("wheel", (e) => parent.postMessage({ gg: "wheel", dy: e.deltaY }, "*"), { passive: true }); controls.enableZoom = false; controls.autoRotate = !matchMedia("(prefers-reduced-motion:reduce)").matches; controls.autoRotateSpeed = 0.5; }
 
 scene.add(new THREE.HemisphereLight(0xeef3ff, 0x14171c, 0.6));
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -323,7 +321,7 @@ ws.onmessage = (e) => {
     mode = m.mode;
     const g = mode === "GUARDIAN";
     stage.classList.toggle("guardian", g); controls.enableZoom = !g && !EMBED;
-    if (EMBED && m.step % 10 === 0) parent.postMessage({ gg: "frame", episode: m.episode, mode: m.mode, reward: m.reward }, location.origin);
+    if (EMBED && m.step % 10 === 0) parent.postMessage({ gg: "frame", episode: m.episode, mode: m.mode, reward: m.reward }, "*");
     if (g) { guardZ = m.guard.z; ring.visible = !!m.guard.xy; if (m.guard.xy) { ring.position.set(m.guard.xy[0], m.guard.xy[1], 0.035); const h = m.guard.z - 0.035; dot.position.z = h; stem.scale.y = h; stem.position.z = h / 2; } } else ring.visible = false;
     $("mode").textContent = m.snap ? `Rescue: ${SNAP[m.snap] || m.snap}` : g ? "You are driving the right arm" : "The policy is driving";
     $("take").firstElementChild.textContent = g ? "Hand back" : "Take over"; $("take").lastElementChild.textContent = g ? "H" : "T";
@@ -336,7 +334,7 @@ ws.onmessage = (e) => {
     setNum("s-breaks", s.breaks_saved); setNum("s-score", (s.scores || {})[$("name").value.trim().slice(0, 20) || "player"] || 0); $("budget").style.transform = `scaleX(${Math.max(0, m.budget ?? 1)})`; setNum("s-survived", s.survived || 0); setNum("s-rescues", s.rescues);
   }
   if (m.type === "event") feed(m.text);
-  if (m.type === "result") { const hit = banner(m.text, m.cls); if (EMBED) parent.postMessage({ gg: "result", title: hit ? hit[0] : "Clean run", sub: hit ? hit[1] : "", cls: m.cls }, location.origin); feed(`Run ${m.episode}: ${hit ? hit[0] : "Clean run"}`, m.cls); }
+  if (m.type === "result") { const hit = banner(m.text, m.cls); if (EMBED) parent.postMessage({ gg: "result", title: hit ? hit[0] : "Clean run", sub: hit ? hit[1] : "", cls: m.cls }, "*"); feed(`Run ${m.episode}: ${hit ? hit[0] : "Clean run"}`, m.cls); }
 };
 </script>
 </body>

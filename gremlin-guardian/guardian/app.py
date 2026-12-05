@@ -526,6 +526,12 @@ app.router.add_get("/car", car)
 app.router.add_get("/recordings", lambda _: web.FileResponse(HERE / "recordings.html"))
 app.router.add_get(r"/api/episode/{id:\d+}.mp4", episode_video)
 app.router.add_get("/api/tests", tests_api)
+async def cors(request, response):
+    if request.path.startswith("/api/"):
+        response.headers["Access-Control-Allow-Origin"] = "*"
+
+
+app.on_response_prepare.append(cors)
 app.router.add_get("/api/host", host_api)
 app.router.add_get("/host", lambda _: web.FileResponse(HERE / "host.html"))
 app.router.add_static("/antioch/", HERE / "antioch_replay")

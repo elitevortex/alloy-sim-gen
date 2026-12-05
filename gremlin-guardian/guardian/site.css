@@ -9,7 +9,7 @@ nav a.l { color:var(--dim); text-decoration:none; font-weight:500; font-size:14p
 nav a.l:hover, nav a.l.on { color:var(--ink); }
 main { max-width:1180px; margin:0 auto; padding:0 max(4vw,20px) 80px; }
 .btn { display:inline-flex; align-items:center; gap:8px; padding:12px 18px; border-radius:10px; border:0; font:inherit; font-weight:600; cursor:pointer; background:var(--ink); color:#0e1013; text-decoration:none; transition:transform .12s var(--ease), background .2s; }
-.btn:not(.quiet) { background:linear-gradient(180deg,#fafbfc,#aab0b9); box-shadow:inset 0 1px 0 #fff, 0 1px 0 #0008; } .btn:not(.quiet):hover { filter:brightness(1.08); } .btn:active { transform:scale(.97); }
+.btn:hover { background:#fff; } .btn:active { transform:scale(.97); }
 .btn.quiet { background:#ffffff14; color:var(--ink); } .btn.quiet:hover { background:#ffffff22; }
 .chip { padding:7px 12px; border-radius:99px; border:0; font:inherit; font-size:13px; font-weight:500; cursor:pointer; background:#ffffff10; color:var(--dim); transition:background .2s,color .2s; }
 .chip.on { background:var(--ink); color:#0e1013; }
@@ -25,7 +25,4 @@ nav .brand .amp { color:var(--faint); }
   --silver:linear-gradient(180deg,#ffffff 0%,#e3e6eb 34%,#9299a3 58%,#c9ced5 100%);
   --copper:linear-gradient(180deg,#ffd9bf 0%,#f29a68 36%,#a9552c 62%,#e9895a 100%);
   --steel:linear-gradient(180deg,#eef6ff 0%,#a9c9ee 36%,#567aa3 62%,#9cc0ea 100%); }
-h1, h2, .mt { background:var(--silver); -webkit-background-clip:text; background-clip:text; color:transparent; }
-.g, .d { -webkit-background-clip:text; background-clip:text; color:transparent; }
-.g { background-image:var(--copper); } .d { background-image:var(--steel); }
-h1, h2 { padding-bottom:.08em; }
+.g { color:var(--hot); } .d { color:var(--blue); }

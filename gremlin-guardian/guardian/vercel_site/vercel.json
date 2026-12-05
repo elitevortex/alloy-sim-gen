@@ -1,0 +1,7 @@
+{ "redirects": [
+  { "source": "/play", "destination": "https://donald-contribute-accessibility-boulevard.trycloudflare.com/play", "permanent": false },
+  { "source": "/car", "destination": "https://donald-contribute-accessibility-boulevard.trycloudflare.com/car", "permanent": false },
+  { "source": "/recordings", "destination": "https://donald-contribute-accessibility-boulevard.trycloudflare.com/recordings", "permanent": false },
+  { "source": "/data", "destination": "https://donald-contribute-accessibility-boulevard.trycloudflare.com/data", "permanent": false },
+  { "source": "/host", "destination": "https://donald-contribute-accessibility-boulevard.trycloudflare.com/host", "permanent": false }
+] }

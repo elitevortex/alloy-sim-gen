@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gremlin & Guardian</title>
+<meta name="description" content="Break a real robot policy. Your attacks become tests. Your rescues become training data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0a0b0c; --ink:#e8eaed; --dim:#7d848d; --line:#1d2024; --hot:#f0703f; }
+  * { box-sizing:border-box; margin:0; min-width:0; }
+  html { background:var(--bg); }
+  body { color:var(--ink); font:16px/1.5 "Hanken Grotesk",ui-sans-serif,system-ui,sans-serif; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; }
+  a { color:inherit; text-decoration:none; }
+  .pad { padding-left:max(4vw,20px); padding-right:max(4vw,20px); }
+
+  .stage { position:relative; height:100svh; min-height:560px; overflow:hidden; }
+  .stage iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .stage > :not(iframe) { position:absolute; pointer-events:none; }
+  .stage a { pointer-events:auto; }
+  nav { top:0; left:0; right:0; display:flex; gap:26px; align-items:baseline; padding-top:22px; font-size:14px; color:var(--dim); }
+  nav .brand { color:var(--ink); font-weight:600; margin-right:auto; }
+  nav a:hover, .list a:hover b { color:var(--ink); }
+  .copy { left:0; bottom:44px; max-width:30em; }
+  .live { font-size:13px; color:var(--dim); margin-bottom:18px; }
+  .live::before { content:""; display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--hot); margin-right:9px; vertical-align:2px; }
+  h1 { font-size:clamp(34px,4.4vw,60px); font-weight:500; letter-spacing:-.035em; line-height:1; }
+  .copy p { color:var(--dim); margin-top:16px; max-width:27em; }
+  .go { display:flex; gap:26px; align-items:center; margin-top:26px; font-weight:500; font-size:15px; }
+  .go .btn { background:var(--ink); color:var(--bg); padding:11px 18px; border-radius:3px; }
+  .go .btn:hover { background:#fff; }
+  .go a:not(.btn) { border-bottom:1px solid var(--dim); padding-bottom:1px; } .go a:not(.btn):hover { border-color:var(--ink); }
+  #flash { right:0; bottom:44px; text-align:right; font-size:14px; color:var(--dim); max-width:22em; opacity:0; transition:opacity .3s; }
+  #flash.on { opacity:1; } #flash b { display:block; color:var(--ink); font-weight:500; font-size:20px; letter-spacing:-.02em; }
+
+  main { max-width:1000px; }
+  section { padding-top:120px; }
+  h2 { font-size:14px; font-weight:400; color:var(--dim); margin-bottom:28px; }
+  ol { list-style:none; padding:0; counter-reset:n; }
+  ol li { counter-increment:n; display:grid; grid-template-columns:3.2em 1fr; padding:22px 0; border-top:1px solid var(--line); font-size:clamp(19px,2.1vw,26px); letter-spacing:-.02em; line-height:1.3; }
+  ol li::before { content:counter(n); color:var(--dim); font-size:14px; letter-spacing:0; padding-top:.45em; }
+  ol li span { color:var(--dim); }
+  #tally { font-size:clamp(19px,2.1vw,26px); letter-spacing:-.02em; line-height:1.3; max-width:30em; min-height:2.6em; }
+  #tally b { font-weight:500; color:var(--hot); }
+  .list a { display:grid; grid-template-columns:minmax(9em,14em) 1fr; gap:20px; padding:16px 0; border-top:1px solid var(--line); }
+  .list b { font-weight:500; } .list span { color:var(--dim); }
+  footer { padding-top:120px; padding-bottom:48px; color:var(--dim); font-size:13px; max-width:1000px; }
+  footer p + p { margin-top:6px; }
+
+  @media (max-width:700px) {
+    nav { gap:16px; flex-wrap:wrap; padding-top:16px; } nav .brand { flex-basis:100%; }
+    .copy { bottom:0; right:0; padding-bottom:28px; padding-top:40px; pointer-events:auto; } #flash { display:none; }
+    section { padding-top:80px; } ol li { grid-template-columns:2em 1fr; }
+    .list a { grid-template-columns:1fr; gap:2px; }
+  }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<header class="stage">
+  <iframe id="sim" title="Live robot simulation. Drag the red cube." loading="eager"></iframe>
+  <nav class="pad">
+    <a class="brand" href="/">Gremlin &amp; Guardian</a>
+    <a href="/play">Arm</a><a href="/car">Car</a><a href="/recordings">Recordings</a><a href="/data">Data</a><a href="/host">Host</a>
+  </nav>
+  <div class="copy pad">
+    <div class="live" id="livetxt">Live simulation</div>
+    <h1>Break the robot.</h1>
+    <p>A real robot policy is running behind this text. Drag the red cube. If the robot fails, your attack becomes a test.</p>
+    <div class="go"><a class="btn" href="/play">Play</a><a href="/car">Try it on a car</a></div>
+  </div>
+  <div id="flash" class="pad"><b></b><span></span></div>
+</header>
+
+<main class="pad">
+  <section>
+    <h2>How it works</h2>
+    <ol>
+      <li><div>Break it. <span>Move the cube while the robot works. A fair break scores 150. A new kind of failure scores 250.</span></div></li>
+      <li><div>Rescue it. <span>Take over the arm and finish the job. The recording becomes a recovery demo.</span></div></li>
+      <li><div>Export it. <span>Every run goes into a LeRobot dataset and a list of tests that replay each break.</span></div></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>So far</h2>
+    <p id="tally"></p>
+  </section>
+
+  <section class="list">
+    <h2>Go to</h2>
+    <a href="/play"><b>Arm game</b><span>Two arms pass a cube. You move the cube.</span></a>
+    <a href="/car"><b>Driver game</b><span>The same idea on a self-driving car.</span></a>
+    <a href="/recordings"><b>Recordings</b><span>Watch any run again, with the attack marked.</span></a>
+    <a href="/data"><b>Data</b><span>The dataset, the tests and the download.</span></a>
+    <a href="/host"><b>Host dashboard</b><span>Traps, rejections, breaks and kinds of failure.</span></a>
+    <a href="https://github.com/elitevortex/alloy-sim-gen"><b>Source</b><span>github.com/elitevortex/alloy-sim-gen</span></a>
+  </section>
+</main>
+
+<footer class="pad">
+  <p>Real: the ACT policy, the MuJoCo physics, the driving policy. Mocked: the rescue is a scripted expert with a magnet grasp.</p>
+  <p>Alloy Robotics and OpenAI Physical AI Hackathon, 5 December 2026.</p>
+</footer>
+
+<script>
+{
+  const O = /vercel\.app$/.test(location.hostname) ? "https://donald-contribute-accessibility-boulevard.trycloudflare.com" : "";
+  const $ = (id) => document.getElementById(id);
+  $("sim").src = `${O}/play?embed`;
+  const MODES = { POLICY: "The policy is driving.", GUARDIAN: "A person is driving." };
+  let t;
+  addEventListener("message", (e) => {
+    if (e.source !== $("sim").contentWindow || !e.data || !e.data.gg) return;
+    if (e.data.gg === "wheel") scrollBy(0, Number(e.data.dy) || 0);
+    if (e.data.gg === "frame") $("livetxt").textContent = `Live simulation. Run ${Number(e.data.episode)}. ${MODES[e.data.mode] || ""}`;
+    if (e.data.gg === "result" && !["Clean run", "It failed alone"].includes(e.data.title)) {
+      const f = $("flash"); f.firstElementChild.textContent = String(e.data.title); f.lastElementChild.textContent = String(e.data.sub);
+      f.classList.add("on"); clearTimeout(t); t = setTimeout(() => f.classList.remove("on"), 3600);
+    }
+  });
+  const s = (n, one, many) => `<b>${Number(n)}</b> ${n === 1 ? one : many}`;
+  async function load() {
+    try {
+      const d = await (await fetch(`${O}/api/host`)).json();
+      $("tally").innerHTML = `Players set ${s(d.traps, "trap", "traps")}. ${s(d.rejected, "was", "were")} rejected as unfair. ${s(d.breaks, "fair break", "fair breaks")} found ${s(Object.keys(d.types).length, "kind", "kinds")} of failure.`;
+    } catch {}
+  }
+  load(); setInterval(load, 8000);
+}
+</script>
+</body>
+</html>
