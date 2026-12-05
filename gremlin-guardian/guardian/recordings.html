@@ -26,6 +26,8 @@
   .acts { display:flex; gap:8px; margin-top:18px; flex-wrap:wrap; }
   h2 { font-size:26px; letter-spacing:-.02em; margin:72px 0 6px; }
   .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px; } .pair img { width:100%; display:block; border-radius:14px; } .pair figcaption { color:var(--dim); font-size:13.5px; margin-top:8px; }
+  #f3d { display:block; width:100%; aspect-ratio:16/9; border:0; border-radius:16px; background:#000; } #carview { margin-top:12px; }
+  [hidden] { display:none !important; }
   #empty { color:var(--dim); padding:40px 0; }
   @media (max-width:900px) { .wrap, .pair { grid-template-columns:1fr; } .wrap > :first-child { order:2; } #list { max-height:300px; } #player { position:static; } video { max-height:none; } }
 </style>
@@ -47,6 +49,8 @@
     <div id="player">
       <div id="head"><b id="title">Choose a run</b><span id="when"></span></div>
       <video id="v" controls muted playsinline></video>
+      <iframe id="f3d" title="3D replay of a saved driving test" hidden></iframe>
+      <div class="acts" id="carview" hidden><button class="chip" data-m="3d">3D replay</button><button class="chip" data-m="clip">Top-down clip</button></div>
       <div id="tl" title="Click to jump"><i class="atk"></i><i class="grd"></i><i class="now"></i></div>
       <div class="key"><span><i style="background:var(--hot)"></i>gremlin attack</span><span><i style="background:var(--blue)"></i>guardian drives</span><span><i style="background:#fff"></i>now</span></div>
       <dl id="meta"></dl>
@@ -68,7 +72,7 @@
   const KINDS = { break: "Broken", rescue: "Rescued", recovered: "Recovered", rescue_failed: "Rescue failed", policy_failed: "Failed alone", rejected: "Rejected", clean: "Clean run" };
   const FILTERS = { key: ["Breaks and rescues", ["break", "rescue", "rescue_failed", "recovered"]], break: ["Broken", ["break"]], rescue: ["Rescued", ["rescue", "rescue_failed"]], recovered: ["Recovered", ["recovered"]], policy_failed: ["Failed alone", ["policy_failed"]], all: ["All arm runs", Object.keys(KINDS)], car: ["Car game", []] };
   const inFilter = (r) => filter === "car" ? !!r.car : !r.car && FILTERS[filter][1].includes(r.kind);
-  let rows = [], filter = "key", cur = null, fps = 50;
+  let rows = [], filter = "key", cur = null, fps = 50, carMode = "3d";
   const v = $("v");
   function list() {
     $("filters").innerHTML = Object.entries(FILTERS).map(([k, [label]]) => `<button class="chip ${k === filter ? "on" : ""}" data-k="${k}">${esc(label)}</button>`).join("");
@@ -80,9 +84,12 @@
   }
   function show(r, play = true) {
     cur = r; history.replaceState(null, "", `#${r.id}`);
-    $("title").textContent = `${r.car ? "Car run" : "Run"} ${r.car ? r.n + 1 : r.id}: ${r.car && r.kind === "rescue" ? "Taken over" : KINDS[r.kind] || r.kind}`; $("title").className = r.kind; $("when").textContent = r.car ? "Replayed from the saved test. The first play takes about 30 seconds to render." : r.time.replace("T", " ");
-    v.src = r.car ? `/api/car/episode/${r.n}.mp4` : `/api/episode/${r.id}.mp4`; v.style.aspectRatio = r.car ? "4/1" : "4/3"; fps = r.car ? r.fps : 50; if (play) v.play().catch(() => {});
-    $("dl").href = v.src; $("dl").download = `gremlin_guardian_run_${r.id}.mp4`;
+    $("title").textContent = `${r.car ? "Car run" : "Run"} ${r.car ? r.n + 1 : r.id}: ${r.car && r.kind === "rescue" ? "Taken over" : KINDS[r.kind] || r.kind}`; $("title").className = r.kind; $("when").textContent = r.car ? (carMode === "3d" ? "Replayed live from the saved test, in the game view." : "Replayed from the saved test. The first play takes about 30 seconds to render.") : r.time.replace("T", " ");
+    const d3 = r.car && carMode === "3d";
+    $("carview").hidden = !r.car; [...$("carview").children].forEach((b) => b.classList.toggle("on", b.dataset.m === carMode));
+    v.hidden = d3; $("f3d").hidden = !d3; $("f3d").src = d3 ? `/car?replay=${r.n}` : "about:blank";
+    if (d3) v.removeAttribute("src"); else v.src = r.car ? `/api/car/episode/${r.n}.mp4` : `/api/episode/${r.id}.mp4`; v.style.aspectRatio = r.car ? "4/1" : "4/3"; fps = r.car ? r.fps : 50; if (play && !d3) v.play().catch(() => {});
+    $("dl").href = r.car ? `/api/car/episode/${r.n}.mp4` : v.src; $("dl").download = `gremlin_guardian_run_${r.id}.mp4`;
     const a = r.attacks[0], pct = (f) => `${(100 * f) / r.frames}%`, [atk, grd] = $("tl").children;
     atk.style.left = a ? pct(a.step) : 0; atk.style.width = a ? pct(Math.max(4, (a.drop_step ?? a.step + 4) - a.step)) : 0;
     grd.style.left = r.first_intervention != null ? pct(r.first_intervention) : 0; grd.style.width = r.first_intervention != null ? pct(r.intervention_frames) : 0;
@@ -97,6 +104,8 @@
   v.addEventListener("timeupdate", () => { if (cur) $("tl").children[2].style.left = `${Math.min(100, (100 * v.currentTime * fps) / cur.frames)}%`; });
   $("tl").addEventListener("pointerdown", (e) => { if (!cur) return; const b = $("tl").getBoundingClientRect(); v.currentTime = ((e.clientX - b.left) / b.width) * cur.frames / fps; });
   $("toatk").onclick = () => { const a = cur?.attacks[0]; if (a) { v.currentTime = Math.max(0, a.step / fps - 0.5); v.play().catch(() => {}); } };
+  $("carview").addEventListener("click", (e) => { const m = e.target.dataset?.m; if (m && cur) { carMode = m; show(cur); } });
+  addEventListener("message", (e) => { if (e.source === $("f3d").contentWindow && e.data && e.data.gg === "car_replay" && cur && cur.car) $("tl").children[2].style.left = `${Math.min(100, (100 * Number(e.data.step)) / cur.frames)}%`; });
   $("filters").addEventListener("click", (e) => { const k = e.target.dataset?.k; if (k) { filter = k; const s = list(); if (s.length && !s.includes(cur)) show(s[0]); } });
   $("list").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show(rows.find((r) => String(r.id) === b.dataset.id)); });
   async function load(first) {

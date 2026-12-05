@@ -559,7 +559,10 @@ app.router.add_get("/play", index)
 
 
 async def car(request):  # the driver game runs as its own server; CAR_URL is its public address when tunnelled
-    raise web.HTTPFound(os.environ.get("CAR_URL") or f"http://{request.host.split(':')[0]}:8790/")
+    url = os.environ.get("CAR_URL") or f"http://{request.host.split(':')[0]}:8790/"
+    if request.query.get("replay", "").isdigit():
+        url = url.split("?")[0] + f"?replay={request.query['replay']}"
+    raise web.HTTPFound(url)
 
 
 app.router.add_get("/car", car)

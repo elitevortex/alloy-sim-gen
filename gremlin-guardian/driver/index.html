@@ -51,6 +51,7 @@
 
   #verdict, #banner { position:absolute; pointer-events:none; }
   #verdict { left:0; right:0; top:32%; text-align:center; font-size:clamp(52px,7.5vw,104px); font-weight:700; letter-spacing:.02em; line-height:1; opacity:0; text-shadow:0 4px 40px #000c; }
+  #verdict img { display:block; margin:0 auto; height:1.25em; width:auto; filter:drop-shadow(0 4px 30px #000c); }
   #verdict small { display:block; font-size:16px; font-weight:500; letter-spacing:0; margin-top:12px; color:var(--ink); opacity:.9; }
   #verdict.show { animation:pop 1.9s var(--ease) both; }
   @keyframes pop { 0% { opacity:0; transform:scale(1.35); } 12% { opacity:1; transform:scale(1); } 75% { opacity:1; } 100% { opacity:0; transform:translateY(-10px); } }
@@ -58,7 +59,7 @@
   #banner { left:0; right:0; bottom:112px; text-align:center; font-size:15px; font-weight:600; opacity:0; transform:translateY(6px); transition:opacity .3s var(--ease), transform .3s var(--ease); text-shadow:0 2px 14px #000; }
   #banner.show { opacity:1; transform:none; }
 
-  #dock { bottom:26px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:14px; background:#15171bf2; border-radius:14px; padding:8px 8px 8px 16px; box-shadow:0 12px 40px #0008; }
+  #dock { bottom:26px; left:0; right:0; margin:0 auto; width:max-content; max-width:calc(100vw - 20px); display:flex; align-items:center; gap:14px; background:#15171bf2; border-radius:14px; padding:8px 8px 8px 16px; box-shadow:0 12px 40px #0008; }
   #power { width:92px; } #power span { display:block; font-size:11px; color:var(--dim); margin-bottom:5px; }
   #energy { height:6px; background:#ffffff1c; border-radius:3px; overflow:hidden; }
   #energy i { display:block; height:100%; width:0; background:var(--hot); border-radius:3px; transition:width .12s linear; }
@@ -96,6 +97,9 @@
   @keyframes toast { 0% { opacity:0; transform:translateY(6px); } 6% { opacity:1; transform:none; } 80% { opacity:1; } 100% { opacity:0; } }
   #help { font-size:13px; color:var(--ink); text-shadow:0 1px 8px #000; } 
   #links { display:flex; gap:14px; font-size:12.5px; white-space:nowrap; } #links button { all:unset; cursor:pointer; color:var(--ink); font-weight:600; } #links button:hover { text-decoration:underline; text-underline-offset:3px; }
+  #again { align-self:flex-start; padding:8px 14px; border-radius:9px; font-weight:600; color:#0e1013; background:#eceef1; cursor:pointer; }
+  main.replay #dock, main.replay #score, main.replay #who, main.replay #links, main.replay #note, main.replay #toasts, main.replay #isaac { display:none !important; }
+  main.replay > canvas { pointer-events:none; }
   #note { font-size:11px; color:var(--dim); line-height:1.4; }
 
   aside { position:fixed; top:0; right:0; bottom:0; width:min(400px,92vw); background:var(--panel); padding:28px; overflow:auto; transform:translateX(102%); transition:transform .4s var(--ease); box-shadow:-30px 0 80px #0009; user-select:text; z-index:5; }
@@ -108,7 +112,8 @@
   #stats b { display:block; font-size:20px; color:var(--ink); font-weight:700; }
   #feed { display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:var(--dim); }
   .win { color:var(--ok); } .fail { color:var(--hot); } .rescue { color:var(--blue); }
-  @media (max-width:1180px) { #power { display:none; } #eye { width:200px; bottom:100px; } #isaac { display:none; } #left { bottom:100px; } }
+  @media (max-width:1640px) { #left { bottom:140px; } }
+  @media (max-width:1280px) { #power { display:none; } #eye { width:220px; bottom:140px; } #isaac { width:220px; bottom:352px; } #left { width:230px; } main.swap > canvas { width:220px; bottom:352px; } }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation-duration:.01s !important; } }
 </style>
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }</script>
@@ -137,6 +142,7 @@
   <div class="ui" id="left">
     <div id="toasts"></div>
     <div id="help"></div>
+    <button id="again" hidden onclick="location.reload()">Play again</button>
     <div id="links"><button id="info">How it works</button><button id="restart">Restart (R)</button><button id="mute">Sound on (M)</button><button id="swap" hidden>Swap views (V)</button></div>
     <div id="note">Real: the learned policy and the highway-env physics. Scripted: the three attacks. Decoration: the car model, scenery and sound.</div>
   </div>
@@ -600,7 +606,7 @@ const cars = new Map();
 function carFor(id, role) {
   let c = cars.get(id);
   if (c && c.userData.role !== role) { scene.remove(c); c = null; }
-  if (!c) { c = makeCar(role === 0 ? EGO : role >= 2 ? GREM : PAL[(id * 7) % PAL.length], id, role); cars.set(id, c); }
+  if (!c) { c = makeCar(role === 0 ? EGO : role >= 2 ? GREM : PAL[(id * 7) % PAL.length], id, role); c.traverse((o) => { o.frustumCulled = false; }); cars.set(id, c); }
   return c;
 }
 // ---------- cones ----------
@@ -611,7 +617,7 @@ function buildCone(mats = [coneMat, stripeMat]) {
   const c = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.85, 18), mats[0]); c.position.y = 0.45; c.castShadow = true;
   const s = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.215, 0.16, 18), mats[1]); s.position.y = 0.42;
   const b = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.06, 0.72), mats[0]); b.position.y = 0.03; b.castShadow = true;
-  g.add(c, s, b); scene.add(g); return g;
+  g.add(c, s, b); g.traverse((o) => { o.frustumCulled = false; }); scene.add(g); return g;
 }
 const cones = [];
 const ghostMat = new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0.45 });
@@ -760,8 +766,11 @@ function render() {
 renderer.setAnimationLoop(render);
 
 // ---------- input ----------
-const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
-const send = (o) => ws.readyState === 1 && ws.send(JSON.stringify({ player: $("name").value || "player", ...o }));
+const REPLAY = new URLSearchParams(location.search).get("replay");  // ?replay=<n> plays saved case n with no controls
+if (REPLAY !== null) stage.classList.add("replay");
+const tellParent = (step, end_step, ended) => { if (REPLAY !== null && parent !== window) parent.postMessage({ gg: "car_replay", step, end_step, ended }, "*"); };
+const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws${REPLAY !== null ? `?replay=${encodeURIComponent(REPLAY)}` : ""}`);
+const send = (o) => REPLAY === null && ws.readyState === 1 && ws.send(JSON.stringify({ player: $("name").value || "player", ...o }));
 let cost = { cone: 30, brake: 45, cutin: 60 }, energy = 0, energyMax = 100;
 const KINDS = ["cone", "brake", "cutin", "works", "stall", "tyre", "wrongway", "surprise", "trex"];
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -816,7 +825,7 @@ const VERDICT = { dodged: ["DODGED", "the driver survived the"], broken: ["WASTE
 const ATTACK_NAME = { cone: "cone", brake: "brake check", cutin: "cut-in", works: "roadworks", stall: "stalled car", tyre: "loose tyre", wrongway: "wrong-way driver", trex: "T-rex" };
 function verdict(result, attack) {
   const v = $("verdict"), [word, line] = VERDICT[result];
-  v.innerHTML = `${word}<small>${line} ${ATTACK_NAME[attack]}</small>`; v.className = ""; void v.offsetWidth; v.className = `show ${result}`;
+  v.innerHTML = `${word === "WASTED" ? '<img src="/assets/wasted.png" alt="WASTED">' : word}<small>${line} ${ATTACK_NAME[attack]}</small>`; v.className = ""; void v.offsetWidth; v.className = `show ${result}`;
   if (result === "dodged") { tone(660, 0.12, "triangle", 0.14); setTimeout(() => tone(990, 0.2, "triangle", 0.14), 110); }
   if (result === "saved") { tone(520, 0.12, "triangle", 0.14); setTimeout(() => tone(780, 0.25, "triangle", 0.14), 110); }
 }
@@ -862,6 +871,7 @@ ws.onmessage = (e) => {
     $("mode").textContent = g ? "You are driving" : "The policy is driving"; drawSee(m);
     $("take").innerHTML = g ? "<span>Hand back</span><kbd>H</kbd>" : "<span>Take over</span><kbd>T</kbd>"; $("take").className = g ? "back" : "";
     $("help").textContent = g ? "You have the wheel. Survive to the end of the run to save the rescue." : "Click the road ahead to drop a cone, or use an attack below.";
+    if (REPLAY !== null) { $("help").textContent = `Replay of saved test ${+REPLAY + 1}`; if (m.step % 4 === 0) tellParent(m.step, m.end_step, false); }
     $("meta").textContent = `Run ${m.episode} · ${(m.step / m.hz).toFixed(1)} of ${(m.max / m.hz).toFixed(0)} s`;
     $("time").firstElementChild.style.width = `${(100 * m.step) / m.max}%`;
     $("kmh").textContent = m.speed; $("act").textContent = PRETTY[m.action]; $("thr").textContent = m.threats;
@@ -876,6 +886,7 @@ ws.onmessage = (e) => {
   if (m.type === "attack") tone(m.attack === "cone" ? 300 : 160, 0.18, "sawtooth", 0.1, m.attack === "cone" ? 120 : 70);
   if (m.type === "denied") { tone(110, 0.12, "square", 0.08); const en = $("energy"); en.classList.add("no"); setTimeout(() => en.classList.remove("no"), 160); if (m.why) banner("No car close enough ahead to brake-check"); }
   if (m.type === "verdict") verdict(m.result, m.attack);
+  if (m.type === "replay_end") { tellParent(m.step ?? 0, m.end_step ?? 0, true); $("again").hidden = false; if (m.error) $("help").textContent = `Saved test ${+REPLAY + 1} does not exist`; }
   if (m.type === "event") { feed(m.text, m.cls || ""); toast(m.text); }
   if (m.type === "result" && m.text) { banner(m.text); feed(`run ${m.episode}: ${m.text}`, m.cls); }
 };

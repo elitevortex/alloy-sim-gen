@@ -270,14 +270,100 @@ async def sim_loop():
         await asyncio.sleep(max(0.0, DT * (SLOWMO if slow else 1) - (time.monotonic() - tick)))
 
 
+_replay_models: dict[str, tuple] = {}
+
+
+async def replay_socket(ws, n: int):
+    """Play saved case n to this one socket on its own env. The shared live game is not touched."""
+    lines = [x for x in (DATA / "breaks.jsonl").read_text().splitlines() if x.strip()]
+    if not 0 <= n < len(lines):
+        await ws.send_str(json.dumps({"type": "replay_end", "error": "no such case"}))
+        return
+    case = json.loads(lines[n])
+    path = case.get("model") or MODEL
+    if path not in _replay_models:
+        _replay_models[path] = (model, ENV_CFG, DECIDE_EVERY) if path == MODEL else load_model(path)
+    r_model, cfg, decide_every = _replay_models[path]
+    r_env = make_env(sim_hz=LIVE_SIM_HZ, **cfg)
+    ru = r_env.unwrapped
+    r_env.reset(seed=case["seed"])
+    marked, r_ids, see, action, mode = set(), {}, None, 1, "POLICY"
+    by_step: dict[int, list] = {}
+    for a in case["attacks"]:
+        by_step.setdefault(a["step"], []).append(a)
+    log = {step: (who, act) for step, who, act in case.get("log") or []}  # the saved action log replays the run exactly
+    takeover = case.get("reason") == "takeover"
+    end_step = int(case["step"]) if takeover or case.get("log") else RUN_SECONDS * LIVE_SIM_HZ
+    crash_at, t, last_attack = None, 0, None
+    while True:
+        tick = time.monotonic()
+        car = ru.vehicle
+        if crash_at is None:
+            for a in by_step.get(t, []):
+                ATTACKS[a["type"]](ru, a, marked)
+                last_attack = a["type"]
+                await ws.send_str(json.dumps({"type": "attack", "attack": a["type"]}))
+            decide = (t in log) if log else (t % decide_every == 0)
+            if decide:
+                obs = ru.observation_type.observe()
+                if hasattr(r_model, "q_net"):
+                    with torch.no_grad():
+                        q = r_model.q_net(r_model.policy.obs_to_tensor(obs)[0])[0].tolist()
+                    fr, ego_y = ru.observation_type.features_range, float(car.position[1])
+                    seen = [[0.0, round(ego_y, 2), 0.0]] + [
+                        [round(float(row[1]) * fr["x"][1], 1), round(ego_y + float(row[2]) * fr["y"][1], 2), round(float(row[3]) * fr["vx"][1], 1)]
+                        for row in obs[1:] if row[0] > 0.5]
+                    see = {"seen": seen, "slots": len(obs) - 1, "q": [round(v, 2) for v in q], "pick": int(np.argmax(q))}
+                if log:
+                    mode, action = log[t][0], int(log[t][1])
+                else:
+                    action = int(r_model.predict(obs, deterministic=True)[0])
+                ru.action_type.act(action)
+        ru.road.act()
+        ru.road.step(DT)
+        ru.steps += 1
+        t += 1
+        if crash_at is None and (car.crashed or not car.on_road):
+            crash_at = t
+            await ws.send_str(json.dumps({"type": "crash", "x": round(float(car.position[0]), 2), "y": round(float(car.position[1]), 2)}))
+            if last_attack:
+                await ws.send_str(json.dumps({"type": "verdict", "result": "broken" if mode == "POLICY" else "wrecked", "attack": last_attack}))
+        cars = []
+        for v in ru.road.vehicles:
+            if abs(v.position[0] - car.position[0]) > 220:
+                continue
+            role = 0 if v is car else KIND_ROLE.get(getattr(v, "gg_kind", None), 2) if id(v) in marked else 1
+            cars.append([r_ids.setdefault(id(v), len(r_ids)), round(float(v.position[0]), 2), round(float(v.position[1]), 3),
+                         round(float(v.heading), 4), role, int(v.crashed), round(float(v.speed), 1)])
+        ended = (crash_at is not None and t - crash_at >= 2 * LIVE_SIM_HZ) or (crash_at is None and t >= end_step)
+        await ws.send_str(json.dumps({
+            "type": "frame", "cars": cars, "cones": [[round(float(o.position[0]), 2), round(float(o.position[1]), 2)] for o in ru.road.objects],
+            "episode": 1, "step": t, "max": max(end_step, t), "mode": mode, "speed": round(float(car.speed) * 3.6),
+            "action": ACTIONS[action], "stats": game["stats"], "hz": LIVE_SIM_HZ, "energy": 0, "score": {"gremlin": 0, "driver": 0, "guardian": 0},
+            "threats": 0, "slow": crash_at is not None, "see": see, "replay": n, "end_step": end_step}))
+        if ended:
+            await ws.send_str(json.dumps({"type": "replay_end", "step": t, "end_step": end_step, "crashed": crash_at is not None}))
+            return
+        slow = crash_at is not None and t - crash_at < SLOWMO_STEPS
+        await asyncio.sleep(max(0.0, DT * (SLOWMO if slow else 1) - (time.monotonic() - tick)))
+
+
 async def socket_handler(request):
     ws = web.WebSocketResponse()
     await ws.prepare(request)
+    if "replay" in request.query:
+        try:
+            await replay_socket(ws, int(request.query["replay"]))
+        except (ConnectionError, ValueError):
+            pass
+        await ws.close()
+        return ws
     clients.add(ws)
     async for message in ws:
         if message.type == WSMsgType.TEXT:
             await inbox.put(json.loads(message.data))
         elif message.type == WSMsgType.BINARY:  # a JPEG of the Isaac Sim viewport from antioch_live.py
+            clients.discard(ws)  # the picture socket never reads, so game frames sent to it would back up and stall the loop
             isaac.update(jpg=message.data, t=time.monotonic())
     clients.discard(ws)
     return ws

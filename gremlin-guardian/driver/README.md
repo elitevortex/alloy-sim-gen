@@ -48,6 +48,7 @@ uv venv -p 3.12 .venv && uv pip install -p .venv/bin/python highway-env stable-b
 - `index.html`: Three.js view, HUD, sound and controls.
 - `assets/ferrari.glb`: the downloaded car model.
 - `assets/trex.glb`: the downloaded T-rex model.
+- `assets/wasted.png`: the crash word, a picture set in Pricedown Black by Typodermic Fonts (free desktop licence). The font file is not in the repo.
 - `gremlins.py`: the three attacks, shared by the server and the replay.
 - `common.py`: one env config for training, play and replay.
 - `train_vec.py`: our own DQN / PPO training. Our 30 to 40 minute runs drove worse than the downloaded model, so the demo does not use them.

@@ -9,6 +9,7 @@ usage, from the repo root:  uv run antioch service exec --stream -- python drive
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path[:] = [p for p in sys.path if Path(p or ".").resolve() != Path(__file__).resolve().parent]  # driver/common.py must not shadow Antioch's common package
@@ -68,7 +69,8 @@ def main(url: str) -> None:
     ws = websocket.create_connection(url, timeout=10)
     ws.settimeout(0.001)
     out = websocket.create_connection(url, timeout=5)  # the Isaac picture goes back to the game page on its own socket
-    frame, tick = None, 0
+    frame, tick, sent, empty, mark = None, 0, 0, 0, time.monotonic()
+    print("mirror: connected, loop starts", flush=True)
     while antioch.application().is_running():
         try:
             while True:  # drain the socket: only the newest frame matters
@@ -113,6 +115,9 @@ def main(url: str) -> None:
             for i, c in enumerate(cones):
                 c.set_world_pose(position=np.array([frame["cones"][i][0], -frame["cones"][i][1], 0.4]) if i < len(frame["cones"]) else far)
         tick += 1
+        if time.monotonic() - mark > 10:
+            print(f"mirror: {tick} loops, {sent} pictures sent, {empty} empty captures, frame {'yes' if frame else 'no'}", flush=True)
+            mark = time.monotonic()
         if True:  # the capture renders the frame itself, so no separate render step is needed
             try:
                 shot = antioch.capture_viewport()
@@ -120,6 +125,10 @@ def main(url: str) -> None:
                     buf = io.BytesIO()
                     Image.fromarray(np.asarray(shot)[..., :3].astype("uint8")).resize((512, 288)).save(buf, "JPEG", quality=66)
                     out.send_binary(buf.getvalue())
+                    sent += 1
+                else:  # no picture yet: step the app once so the renderer makes one
+                    empty += 1
+                    world.step(render=True)
             except (websocket.WebSocketException, OSError):
                 out = websocket.create_connection(url, timeout=5)
             except Exception as e:  # a failed capture must not stop the mirror
