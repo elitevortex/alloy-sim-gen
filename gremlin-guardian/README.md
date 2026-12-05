@@ -26,8 +26,12 @@ On 20 held-out breaks (seeds 5000+, policy alone, no magnet):
 
 | Policy | Tasks finished |
 |---|---|
-| Pretrained ACT (base) | 4 / 20 |
+| Pretrained ACT, open loop: replans every 100 actions (the model's default) | 4 / 20 |
+| Same weights, replans every 25 actions (**used in the live game**) | 10 / 20 |
+| Same weights, replans every 10 actions | 3 / 20 |
 | Fine-tuned on 16 rescues (7,874 frames) + human demos, 300 steps | 0 / 20 |
+
+Replanning every 25 actions makes the same policy survive half the attacks, with no training (`ACT_STEPS=25`, set in `app.py`). In the live game, early attacks usually fail and late attacks usually break it. A gremlin must find a real failure, and the page scores real breaks against attacks survived.
 
 The fine-tune made the policy worse. Training loss fell from 1.37 to 0.58, so the policy did learn to copy the rescues. But the rescue grasps depend on the magnet assist. The policy copied grasps that miss under real contact physics. The lesson: rescue data must be physically real. The next run trains only on rescue frames that do not depend on the magnet (approach and carry).
 
@@ -66,6 +70,12 @@ MUJOCO_GL=glfw ../.venv/bin/python gen_rescues.py 24       # break + scripted re
 MUJOCO_GL=glfw ../.venv/bin/python eval_breaks.py base 20  # held-out breaks, seeds 5000+
 MUJOCO_GL=glfw ../.venv/bin/python eval_breaks.py ckpt 20
 ```
+
+## The same data inside Isaac Sim (Antioch)
+
+`guardian/antioch_replay/` replays one recorded break and one recorded rescue in Isaac Sim on Antioch cloud GPUs. Cube positions, attack timing, takeover timing and the outcome are mapped from the game data. The robot is an SO-101 with a scripted controller, not the ALOHA policy. See [the replay README](guardian/antioch_replay/README.md).
+
+![Break replayed in Isaac Sim](guardian/antioch_replay/break.gif)
 
 ## Driver: the same game on a self-driving car
 

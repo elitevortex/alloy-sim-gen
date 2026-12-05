@@ -209,7 +209,7 @@ ws.onmessage = (e) => {
     $("time").firstElementChild.style.width = `${(100 * m.step) / m.max}%`;
     [...$("stages").children].forEach((d, i) => d.classList.toggle("on", m.reward > i));
     const s = m.stats;
-    $("stats").innerHTML = `<div><b>${s.runs}</b>runs</div><div><b>${s.policy_wins}</b>policy wins</div><div><b>${s.breaks_saved}</b>breaks saved as tests</div><div><b>${s.rescues}</b>rescues saved as demos</div>`;
+    $("stats").innerHTML = `<div><b style="color:var(--hot)">${s.breaks_saved}</b>gremlin: real breaks found</div><div><b style="color:var(--ok)">${s.survived || 0}</b>robot: attacks survived</div><div><b style="color:var(--blue)">${s.rescues}</b>guardian: rescues saved</div><div><b>${s.runs}</b>runs</div>`;
   }
   if (m.type === "event") feed(m.text);
   if (m.type === "result") { banner(m.text, m.cls); feed(`run ${m.episode}: ${m.text}`, m.cls); }

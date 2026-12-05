@@ -1,0 +1,11 @@
+{
+  "mapping": {"aloha_origin": [0.1, 0.5], "scale": 0.4, "so101_origin": [0.21, 0.085], "aloha_hz": 50},
+  "cases": [
+    {"name": "break", "episode": 3, "seed": 28627, "cube_start": [0.0767, 0.5526],
+     "attack": {"step": 130, "drop_step": 179, "drop": [0.2, 0.32]},
+     "first_intervention": null, "frames": 500, "success": false},
+    {"name": "rescue", "episode": 5, "seed": 7582, "cube_start": [0.0702, 0.5877],
+     "attack": {"step": 62, "drop_step": 110, "drop": [0.07, 0.45]},
+     "first_intervention": 130, "frames": 680, "success": true}
+  ]
+}

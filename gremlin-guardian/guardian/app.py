@@ -7,6 +7,7 @@ import asyncio
 import base64
 import io
 import json
+import os
 import time
 from pathlib import Path
 
@@ -39,6 +40,8 @@ HANDOVER = np.array([0.005, 0.50, 0.29])  # where ACT hands the cube over, measu
 device = "mps" if torch.backends.mps.is_available() else "cpu"
 policy = ACTPolicy.from_pretrained(REPO).to(device).eval()
 policy.config.device = device
+# Replan every 25 actions, not 100: 10/20 on held-out breaks vs 4/20 open loop (finetune/eval_breaks.py).
+policy.config.n_action_steps = int(os.environ.get("ACT_STEPS", 25))
 pre, post = make_pre_post_processors(policy_cfg=policy.config, pretrained_path=REPO,
                                      preprocessor_overrides={"device_processor": {"device": device}})
 env = gym.make("gym_aloha/AlohaTransferCube-v0", obs_type="pixels_agent_pos", render_mode="rgb_array")
@@ -347,12 +350,13 @@ async def sim_loop():
                     text, cls = f"RESCUED by {game['rescued_by']} ({n} frames saved as a recovery demo)", "rescue"
                 else:
                     stats["policy_wins"] += 1
-                    text, cls = ("POLICY RECOVERED" if attacked else "CLEAN RUN"), "win"
+                    stats["survived"] = stats.get("survived", 0) + attacked
+                    text, cls = ("ROBOT RECOVERED: that attack was not enough" if attacked else "CLEAN RUN"), "win"
             else:
                 stats["breaks"] += 1
                 if attacked:
                     save_break(done_reason)
-                text, cls = ("RESCUE FAILED" if game["rescued_by"] else "BROKEN: saved as test case" if attacked
+                text, cls = ("RESCUE FAILED" if game["rescued_by"] else "BROKEN: you found a real failure (saved as a test)" if attacked
                              else "POLICY FAILED on its own"), "fail"
             recorder.record(game["traj"], success=done_reason == "success", seed=game["seed"], attacks=game["attacks"],
                             rescued_by=game["rescued_by"], stage=reward_best, reason=done_reason)
