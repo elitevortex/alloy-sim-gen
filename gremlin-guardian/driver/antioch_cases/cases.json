@@ -1,0 +1,1326 @@
+{
+ "policy": {
+  "name": "models/hf_dqn_1hz",
+  "weights": "antioch_cases/policy_hf_dqn_1hz.npz",
+  "env": {
+   "policy_frequency": 1,
+   "observation": {
+    "type": "Kinematics",
+    "vehicles_count": 5
+   }
+  },
+  "decide_every": 20,
+  "sim_hz": 20
+ },
+ "horizon_steps": 600,
+ "cases": [
+  {
+   "id": "break-00-cone+cone",
+   "kind": "break",
+   "seed": 79671,
+   "attacks": [
+    {
+     "type": "cone",
+     "step": 265,
+     "x": 580.26,
+     "y": 0.15
+    },
+    {
+     "type": "cone",
+     "step": 292,
+     "x": 607.3,
+     "y": 4.05
+    }
+   ],
+   "log": null,
+   "end_step": 330,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-01-cone",
+   "kind": "break",
+   "seed": 19737,
+   "attacks": [
+    {
+     "type": "cone",
+     "step": 25,
+     "x": 208.26,
+     "y": 7.15
+    }
+   ],
+   "log": null,
+   "end_step": 65,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-02-cone",
+   "kind": "break",
+   "seed": 82546,
+   "attacks": [
+    {
+     "type": "cone",
+     "step": 15,
+     "x": 205.12,
+     "y": -0.07
+    }
+   ],
+   "log": null,
+   "end_step": 62,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-03-cone+cone",
+   "kind": "break",
+   "seed": 97708,
+   "attacks": [
+    {
+     "type": "cone",
+     "step": 20,
+     "x": 249.63,
+     "y": 6.85
+    },
+    {
+     "type": "cone",
+     "step": 28,
+     "x": 255.82,
+     "y": 7.84
+    }
+   ],
+   "log": null,
+   "end_step": 71,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-04-brake+cutin",
+   "kind": "break",
+   "seed": 50427,
+   "attacks": [
+    {
+     "type": "brake",
+     "step": 349,
+     "gap": 49.5
+    },
+    {
+     "type": "cutin",
+     "step": 407,
+     "side": 1
+    }
+   ],
+   "log": null,
+   "end_step": 444,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-05-cutin",
+   "kind": "break",
+   "seed": 93187,
+   "attacks": [
+    {
+     "type": "cutin",
+     "step": 17,
+     "side": -1
+    }
+   ],
+   "log": null,
+   "end_step": 53,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-06-cutin",
+   "kind": "break",
+   "seed": 92158,
+   "attacks": [
+    {
+     "type": "cutin",
+     "step": 17,
+     "side": -1
+    }
+   ],
+   "log": null,
+   "end_step": 55,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-07-cutin",
+   "kind": "break",
+   "seed": 91202,
+   "attacks": [
+    {
+     "type": "cutin",
+     "step": 529,
+     "side": -1
+    }
+   ],
+   "log": null,
+   "end_step": 601,
+   "reason": "takeover",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": null,
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-08-cutin",
+   "kind": "break",
+   "seed": 27498,
+   "attacks": [
+    {
+     "type": "cutin",
+     "step": 48,
+     "side": -1
+    }
+   ],
+   "log": null,
+   "end_step": 86,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-09-brake",
+   "kind": "break",
+   "seed": 66329,
+   "attacks": [
+    {
+     "type": "brake",
+     "step": 22,
+     "gap": 40.9
+    }
+   ],
+   "log": null,
+   "end_step": 77,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-10-none",
+   "kind": "break",
+   "seed": 23222,
+   "attacks": [],
+   "log": null,
+   "end_step": 533,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-11-cutin",
+   "kind": "break",
+   "seed": 43873,
+   "attacks": [
+    {
+     "type": "cutin",
+     "step": 190,
+     "side": -1
+    }
+   ],
+   "log": null,
+   "end_step": 229,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-12-brake+brake",
+   "kind": "break",
+   "seed": 29544,
+   "attacks": [
+    {
+     "type": "brake",
+     "step": 84,
+     "gap": 15.7
+    },
+    {
+     "type": "brake",
+     "step": 268,
+     "gap": 37.4
+    }
+   ],
+   "log": null,
+   "end_step": 323,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-13-brake",
+   "kind": "break",
+   "seed": 77934,
+   "attacks": [
+    {
+     "type": "brake",
+     "step": 189,
+     "gap": 14.8
+    }
+   ],
+   "log": null,
+   "end_step": 226,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-14-brake+cone+cone+cone",
+   "kind": "break",
+   "seed": 82842,
+   "attacks": [
+    {
+     "type": "brake",
+     "step": 99,
+     "gap": 34.4
+    },
+    {
+     "type": "cone",
+     "step": 138,
+     "x": 396.94,
+     "y": -0.21
+    },
+    {
+     "type": "cone",
+     "step": 208,
+     "x": 500.95,
+     "y": 8.03
+    },
+    {
+     "type": "cone",
+     "step": 327,
+     "x": 654.53,
+     "y": 4.68
+    }
+   ],
+   "log": null,
+   "end_step": 362,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-15-cone",
+   "kind": "break",
+   "seed": 40892,
+   "attacks": [
+    {
+     "type": "cone",
+     "step": 61,
+     "x": 270.96,
+     "y": 8.65
+    }
+   ],
+   "log": null,
+   "end_step": 105,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-16-cone",
+   "kind": "break",
+   "seed": 26798,
+   "attacks": [
+    {
+     "type": "cone",
+     "step": 160,
+     "x": 415.86,
+     "y": 8.06
+    }
+   ],
+   "log": null,
+   "end_step": 194,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-17-cone",
+   "kind": "break",
+   "seed": 58456,
+   "attacks": [
+    {
+     "type": "cone",
+     "step": 111,
+     "x": 336.1,
+     "y": 3.92
+    }
+   ],
+   "log": null,
+   "end_step": 155,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-18-cone+cone+cone+cone",
+   "kind": "break",
+   "seed": 89597,
+   "attacks": [
+    {
+     "type": "cone",
+     "step": 31,
+     "x": 237.94,
+     "y": 8.21
+    },
+    {
+     "type": "cone",
+     "step": 80,
+     "x": 299.78,
+     "y": 4.67
+    },
+    {
+     "type": "cone",
+     "step": 102,
+     "x": 331.42,
+     "y": 4.2
+    },
+    {
+     "type": "cone",
+     "step": 154,
+     "x": 424.31,
+     "y": 1.3
+    }
+   ],
+   "log": null,
+   "end_step": 216,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-19-cone+cone+cone+cone+cone+cone",
+   "kind": "break",
+   "seed": 71122,
+   "attacks": [
+    {
+     "type": "cone",
+     "step": 87,
+     "x": 323.76,
+     "y": -1.12
+    },
+    {
+     "type": "cone",
+     "step": 96,
+     "x": 349.2,
+     "y": -1.11
+    },
+    {
+     "type": "cone",
+     "step": 105,
+     "x": 345.99,
+     "y": 0.14
+    },
+    {
+     "type": "cone",
+     "step": 114,
+     "x": 354.39,
+     "y": 1.3
+    },
+    {
+     "type": "cone",
+     "step": 123,
+     "x": 368.14,
+     "y": 2.14
+    },
+    {
+     "type": "cone",
+     "step": 127,
+     "x": 373.96,
+     "y": 1.62
+    }
+   ],
+   "log": null,
+   "end_step": 154,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-20-cone",
+   "kind": "break",
+   "seed": 32648,
+   "attacks": [
+    {
+     "type": "cone",
+     "step": 62,
+     "x": 267.47,
+     "y": 3.8
+    }
+   ],
+   "log": null,
+   "end_step": 102,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-21-cone+cone+cone+cone",
+   "kind": "break",
+   "seed": 49516,
+   "attacks": [
+    {
+     "type": "cone",
+     "step": 14,
+     "x": 237.03,
+     "y": 4.08
+    },
+    {
+     "type": "cone",
+     "step": 25,
+     "x": 252.49,
+     "y": 4.08
+    },
+    {
+     "type": "cone",
+     "step": 39,
+     "x": 271.21,
+     "y": 4.08
+    },
+    {
+     "type": "cone",
+     "step": 54,
+     "x": 291.26,
+     "y": 4.1
+    }
+   ],
+   "log": null,
+   "end_step": 122,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-22-cone+cone+cone+cone+cone+cone+cone+cone+cone+cone+cone+cone+cone+cone+cone+cone+cone",
+   "kind": "break",
+   "seed": 64884,
+   "attacks": [
+    {
+     "type": "cone",
+     "step": 94,
+     "x": 393.05,
+     "y": 4.64
+    },
+    {
+     "type": "cone",
+     "step": 98,
+     "x": 398.46,
+     "y": 4.57
+    },
+    {
+     "type": "cone",
+     "step": 101,
+     "x": 403.84,
+     "y": 4.53
+    },
+    {
+     "type": "cone",
+     "step": 104,
+     "x": 408.51,
+     "y": 4.51
+    },
+    {
+     "type": "cone",
+     "step": 108,
+     "x": 413.68,
+     "y": 4.49
+    },
+    {
+     "type": "cone",
+     "step": 111,
+     "x": 418.84,
+     "y": 4.48
+    },
+    {
+     "type": "cone",
+     "step": 115,
+     "x": 423.78,
+     "y": 4.48
+    },
+    {
+     "type": "cone",
+     "step": 118,
+     "x": 428.84,
+     "y": 4.47
+    },
+    {
+     "type": "cone",
+     "step": 121,
+     "x": 434.04,
+     "y": 4.47
+    },
+    {
+     "type": "cone",
+     "step": 125,
+     "x": 439.09,
+     "y": 4.47
+    },
+    {
+     "type": "cone",
+     "step": 128,
+     "x": 443.76,
+     "y": 4.47
+    },
+    {
+     "type": "cone",
+     "step": 132,
+     "x": 448.47,
+     "y": 4.47
+    },
+    {
+     "type": "cone",
+     "step": 135,
+     "x": 452.65,
+     "y": 4.47
+    },
+    {
+     "type": "cone",
+     "step": 138,
+     "x": 457.37,
+     "y": 4.47
+    },
+    {
+     "type": "cone",
+     "step": 141,
+     "x": 461.41,
+     "y": 4.47
+    },
+    {
+     "type": "cone",
+     "step": 144,
+     "x": 465.43,
+     "y": 4.47
+    },
+    {
+     "type": "cone",
+     "step": 151,
+     "x": 475.51,
+     "y": 3.69
+    }
+   ],
+   "log": null,
+   "end_step": 198,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-23-cone",
+   "kind": "break",
+   "seed": 83743,
+   "attacks": [
+    {
+     "type": "cone",
+     "step": 112,
+     "x": 344.33,
+     "y": 7.94
+    }
+   ],
+   "log": null,
+   "end_step": 374,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-24-cone",
+   "kind": "break",
+   "seed": 92919,
+   "attacks": [
+    {
+     "type": "cone",
+     "step": 127,
+     "x": 384.32,
+     "y": 3.66
+    }
+   ],
+   "log": null,
+   "end_step": 179,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-25-cone",
+   "kind": "break",
+   "seed": 45748,
+   "attacks": [
+    {
+     "type": "cone",
+     "step": 164,
+     "x": 431.76,
+     "y": 4.26
+    }
+   ],
+   "log": null,
+   "end_step": 207,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-26-none",
+   "kind": "break",
+   "seed": 62506,
+   "attacks": [],
+   "log": null,
+   "end_step": 310,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-27-none",
+   "kind": "break",
+   "seed": 82976,
+   "attacks": [],
+   "log": null,
+   "end_step": 113,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-28-none",
+   "kind": "break",
+   "seed": 36010,
+   "attacks": [],
+   "log": null,
+   "end_step": 553,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-29-none",
+   "kind": "break",
+   "seed": 86430,
+   "attacks": [],
+   "log": null,
+   "end_step": 118,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-30-none",
+   "kind": "break",
+   "seed": 5336,
+   "attacks": [],
+   "log": null,
+   "end_step": 63,
+   "reason": "crash",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": {
+     "crashed": true
+    },
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "break-31-brake",
+   "kind": "break",
+   "seed": 35052,
+   "attacks": [
+    {
+     "type": "brake",
+     "step": 60,
+     "gap": 30.1
+    }
+   ],
+   "log": null,
+   "end_step": 601,
+   "reason": "takeover",
+   "modes": [
+    "policy"
+   ],
+   "expected": {
+    "policy": null,
+    "recorded": {
+     "crashed": true
+    }
+   }
+  },
+  {
+   "id": "rescue-5-brake",
+   "kind": "rescue",
+   "seed": 35052,
+   "attacks": [
+    {
+     "type": "brake",
+     "step": 60,
+     "gap": 30.1
+    }
+   ],
+   "log": [
+    [
+     0,
+     "POLICY",
+     3
+    ],
+    [
+     20,
+     "POLICY",
+     1
+    ],
+    [
+     40,
+     "POLICY",
+     0
+    ],
+    [
+     60,
+     "POLICY",
+     0
+    ],
+    [
+     80,
+     "GUARDIAN",
+     1
+    ],
+    [
+     100,
+     "GUARDIAN",
+     1
+    ],
+    [
+     120,
+     "GUARDIAN",
+     1
+    ],
+    [
+     131,
+     "GUARDIAN",
+     2
+    ],
+    [
+     150,
+     "GUARDIAN",
+     1
+    ],
+    [
+     169,
+     "GUARDIAN",
+     4
+    ],
+    [
+     179,
+     "GUARDIAN",
+     4
+    ],
+    [
+     189,
+     "GUARDIAN",
+     4
+    ],
+    [
+     199,
+     "GUARDIAN",
+     4
+    ],
+    [
+     209,
+     "GUARDIAN",
+     4
+    ],
+    [
+     219,
+     "GUARDIAN",
+     4
+    ],
+    [
+     229,
+     "GUARDIAN",
+     4
+    ],
+    [
+     239,
+     "GUARDIAN",
+     4
+    ],
+    [
+     249,
+     "GUARDIAN",
+     4
+    ],
+    [
+     259,
+     "GUARDIAN",
+     4
+    ],
+    [
+     269,
+     "GUARDIAN",
+     4
+    ],
+    [
+     279,
+     "GUARDIAN",
+     4
+    ],
+    [
+     289,
+     "GUARDIAN",
+     4
+    ],
+    [
+     299,
+     "GUARDIAN",
+     4
+    ],
+    [
+     309,
+     "GUARDIAN",
+     4
+    ],
+    [
+     319,
+     "GUARDIAN",
+     4
+    ],
+    [
+     329,
+     "GUARDIAN",
+     4
+    ],
+    [
+     339,
+     "GUARDIAN",
+     4
+    ],
+    [
+     349,
+     "GUARDIAN",
+     4
+    ],
+    [
+     359,
+     "GUARDIAN",
+     4
+    ],
+    [
+     369,
+     "GUARDIAN",
+     4
+    ],
+    [
+     379,
+     "GUARDIAN",
+     4
+    ],
+    [
+     389,
+     "GUARDIAN",
+     4
+    ],
+    [
+     399,
+     "GUARDIAN",
+     4
+    ],
+    [
+     409,
+     "GUARDIAN",
+     4
+    ],
+    [
+     419,
+     "GUARDIAN",
+     4
+    ],
+    [
+     429,
+     "GUARDIAN",
+     4
+    ],
+    [
+     439,
+     "GUARDIAN",
+     4
+    ],
+    [
+     449,
+     "GUARDIAN",
+     4
+    ],
+    [
+     459,
+     "GUARDIAN",
+     4
+    ],
+    [
+     469,
+     "GUARDIAN",
+     4
+    ],
+    [
+     479,
+     "GUARDIAN",
+     4
+    ],
+    [
+     489,
+     "GUARDIAN",
+     4
+    ],
+    [
+     499,
+     "GUARDIAN",
+     4
+    ],
+    [
+     509,
+     "GUARDIAN",
+     4
+    ],
+    [
+     519,
+     "GUARDIAN",
+     4
+    ],
+    [
+     529,
+     "GUARDIAN",
+     4
+    ],
+    [
+     539,
+     "GUARDIAN",
+     4
+    ],
+    [
+     549,
+     "GUARDIAN",
+     4
+    ],
+    [
+     559,
+     "GUARDIAN",
+     4
+    ],
+    [
+     569,
+     "GUARDIAN",
+     4
+    ],
+    [
+     579,
+     "GUARDIAN",
+     4
+    ],
+    [
+     589,
+     "GUARDIAN",
+     4
+    ],
+    [
+     599,
+     "GUARDIAN",
+     4
+    ]
+   ],
+   "end_step": 600,
+   "reason": "rescued",
+   "modes": [
+    "recorded",
+    "policy"
+   ],
+   "expected": {
+    "recorded": {
+     "crashed": false
+    },
+    "policy": null
+   },
+   "demo": {
+    "obs_shape": [
+     49,
+     5,
+     5
+    ],
+    "decisions": 49
+   }
+  }
+ ]
+}
