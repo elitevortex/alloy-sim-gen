@@ -1,0 +1,20 @@
+schema_version: 6
+id: alloy-REPLACE-WITH-UNIQUE-ID
+name: alloy-sim-gen
+organization_id: org_HnzN6KJUhcYpReO2
+scenario_paths: [sim]
+services:
+  sim:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    resources:
+      gpu: rtx-pro-6000
+    sync:
+      - source: sim
+        target: /workspace/project/sim
+suites:
+  smoke:
+    description: Stock physics check; no organization assets needed
+    select:
+      - tags: [smoke]
