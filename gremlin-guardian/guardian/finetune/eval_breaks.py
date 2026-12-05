@@ -12,15 +12,21 @@ from harness import HERE, evaluate, make_break
 import app
 
 ckpt = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] != "base" else app.REPO
-n = int(sys.argv[2]) if len(sys.argv) > 2 else 20
+n = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else 20
 policy = ACTPolicy.from_pretrained(ckpt).to(app.device).eval()
 policy.config.device = app.device
 pre, post = make_pre_post_processors(policy_cfg=policy.config, pretrained_path=app.REPO,
                                      preprocessor_overrides={"device_processor": {"device": app.device}})
 rng = np.random.default_rng(5)
+tests_file = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2].endswith(".jsonl") else None
+if tests_file:  # a client's test suite from the export: seed + held cube position
+    cases = [json.loads(line) for line in open(tests_file) if line.strip()]
+    cases = [(c["seed"], {k: c[k] for k in ("step", "hold", "x", "y")}) for c in cases]
+else:
+    cases = [(5000 + i, make_break(rng)) for i in range(n)]
+n = len(cases)
 wins, rows = 0, []
-for i in range(n):
-    seed, brk = 5000 + i, make_break(rng)
+for i, (seed, brk) in enumerate(cases):
     t0 = time.time()
     ok = evaluate(policy, pre, post, seed, brk)
     wins += ok

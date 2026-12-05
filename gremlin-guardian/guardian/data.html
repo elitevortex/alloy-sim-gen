@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gremlin & Guardian data</title>
+<style>
+  :root { --bg:#12110e; --ink:#f1ece2; --dim:#8d867a; --hot:#ff5a2a; --ok:#3fbf6f; --blue:#4aa3ff; --card:#1a1713; --line:#2a2620; }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 ui-monospace,Menlo,monospace; }
+  main { max-width:1240px; margin:0 auto; padding:28px max(4vw,16px) 60px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  h1 { font-size:30px; margin:0; letter-spacing:-.02em; } h1 .g { color:var(--hot); } h1 .d { color:var(--blue); }
+  a { color:var(--blue); }
+  #finding { font-size:18px; margin:14px 0 22px; max-width:80ch; }
+  .kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-bottom:22px; }
+  .kpi { background:var(--card); border-radius:8px; padding:14px; }
+  .kpi b { display:block; font-size:26px; }
+  .kpi span { color:var(--dim); font-size:12px; }
+  .grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr); gap:14px; margin-bottom:22px; }
+  .panel { background:var(--card); border-radius:8px; padding:16px; }
+  h2 { font-size:14px; color:var(--dim); font-weight:600; margin:0 0 12px; }
+  .row { display:grid; grid-template-columns:9.5em minmax(0,1fr) 3em; gap:10px; align-items:center; margin:7px 0; font-size:13px; }
+  .bar { height:16px; background:#24201b; border-radius:4px; overflow:hidden; } .bar i { display:block; height:100%; }
+  .row b { text-align:right; }
+  button, .btn { display:inline-block; padding:11px 16px; border-radius:6px; border:0; font:inherit; font-weight:800; cursor:pointer; background:var(--blue); color:#000; text-decoration:none; }
+  button.ghost { background:#2a2620; color:var(--ink); padding:6px 10px; font-weight:600; font-size:12px; }
+  pre { background:#0c0b09; border-radius:6px; padding:12px; overflow-x:auto; font-size:12px; margin:10px 0 0; }
+  ul { margin:8px 0 0; padding-left:18px; color:var(--dim); font-size:13px; }
+  #status { color:var(--dim); font-size:12px; margin-left:10px; }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th { text-align:left; color:var(--dim); font-weight:600; padding:8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:7px 8px; border-bottom:1px solid #1f1c18; white-space:nowrap; }
+  td.num { text-align:right; }
+  .k { padding:2px 8px; border-radius:99px; font-size:11px; background:#24201b; }
+  .clean,.recovered { color:var(--ok); } .break,.policy_failed,.rescue_failed { color:var(--hot); } .rescue { color:var(--blue); }
+  .filters { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .filters button { background:#24201b; color:var(--ink); padding:6px 10px; font-weight:600; font-size:12px; }
+  .filters button.on { background:var(--ink); color:var(--bg); }
+  @media (max-width:980px) { .grid { grid-template-columns:1fr; } .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1><span class="g">Gremlin</span> &amp; <span class="d">Guardian</span> data</h1><a href="/">back to the game</a></header>
+  <p id="finding">Loading...</p>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid">
+    <div class="panel"><h2>Episodes by outcome</h2><div id="kinds"></div></div>
+    <div class="panel"><h2>Where the policy fails (furthest stage reached)</h2><div id="stages"></div></div>
+    <div class="panel">
+      <h2>Give it to a training team</h2>
+      <a class="btn" id="dl" href="/export.zip">Download export (.zip)</a><span id="status"></span>
+      <ul>
+        <li>LeRobot dataset: every episode, top camera video, state, action, per-frame <b>intervention</b> flag, task = episode kind</li>
+        <li>catalog.jsonl: one line per episode</li>
+        <li>tests.jsonl: every break as a replayable test</li>
+      </ul>
+      <pre id="code">from lerobot.datasets.lerobot_dataset import LeRobotDataset
+ds = LeRobotDataset("local/gremlin_guardian",
+                    root="lerobot/gremlin_guardian")
+# fine-tune on demos + these episodes, then score:
+# python finetune/eval_breaks.py ckpt tests.jsonl</pre>
+      <button class="ghost" id="copy">Copy</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Every episode</h2>
+    <div class="filters" id="filters"></div>
+    <div class="scroll"><table><thead><tr><th>#</th><th>outcome</th><th>seed</th><th>attack (step, x, y)</th><th>stage reached</th><th>frames</th><th>guardian frames</th><th>rescued by</th><th>time</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+</main>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const KINDS = { clean: "clean run", recovered: "attacked, recovered", break: "attacked, failed", rescue: "rescued", rescue_failed: "rescue failed", policy_failed: "failed, no attack" };
+  const COLOR = { clean: "var(--ok)", recovered: "var(--ok)", break: "var(--hot)", rescue: "var(--blue)", rescue_failed: "var(--hot)", policy_failed: "var(--hot)" };
+  const STAGES = ["none", "touched", "lifted", "handover started", "transferred"];
+  let data = { rows: [] }, filter = "all";
+  const bars = (pairs, colorOf) => { const max = Math.max(1, ...pairs.map((p) => p[1]));
+    return pairs.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><div class="bar"><i style="width:${(100 * v) / max}%;background:${colorOf(k)}"></i></div><b>${v}</b></div>`).join(""); };
+  function render() {
+    const rows = data.rows, count = (f) => rows.filter(f).length;
+    const attacked = rows.filter((r) => r.attacks.length), failed = rows.filter((r) => ["break", "rescue", "rescue_failed"].includes(r.kind));
+    const stageFail = STAGES.slice(0, 4).map((s) => [s, failed.filter((r) => r.stage_reached === s).length]);
+    const worst = [...stageFail].sort((a, b) => b[1] - a[1])[0];
+    $("finding").textContent = rows.length ? `${rows.length} episodes recorded. Attacks broke the policy in ${failed.length} of ${attacked.length} attacked runs` +
+      (failed.length ? `; most failures stall at "${worst[0]}".` : ".") + ` ${count((r) => r.kind === "rescue")} rescue(s) ready to train on.` : "No episodes yet. Play a few runs in the game.";
+    const min = (data.frames / 50 / 60).toFixed(1);
+    $("kpis").innerHTML = [[rows.length, "episodes"], [`${min} min`, `${data.frames} frames at 50 fps`], [failed.length, "breaks (test cases)"],
+      [count((r) => r.kind === "rescue"), "rescues (recovery demos)"], [data.intervention_frames, "guardian frames"]]
+      .map(([v, l]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
+    $("kinds").innerHTML = bars(Object.keys(KINDS).map((k) => [KINDS[k], count((r) => r.kind === k)]), (k) => COLOR[Object.keys(KINDS).find((x) => KINDS[x] === k)]);
+    $("stages").innerHTML = failed.length ? bars(stageFail, () => "var(--hot)") : `<p style="color:var(--dim)">No failures yet.</p>`;
+    $("filters").innerHTML = ["all", ...Object.keys(KINDS)].map((k) => `<button data-k="${k}" class="${k === filter ? "on" : ""}">${esc(k === "all" ? "all" : KINDS[k])}</button>`).join("");
+    const shown = rows.filter((r) => filter === "all" || r.kind === filter).slice().reverse();
+    $("rows").innerHTML = shown.map((r) => { const a = r.attacks[0];
+      return `<tr><td class="num">${esc(r.id)}</td><td><span class="k ${esc(r.kind)}">${esc(KINDS[r.kind] || r.kind)}</span></td><td class="num">${esc(r.seed)}</td>` +
+        `<td>${a ? esc(`${a.step}, ${(a.drop || [a.x])[0].toFixed(2)}, ${(a.drop || [0, a.y])[1].toFixed(2)}`) : ""}</td><td>${esc(r.stage_reached)}</td>` +
+        `<td class="num">${esc(r.frames)}</td><td class="num">${esc(r.intervention_frames)}</td><td>${esc(r.rescued_by || "")}</td><td>${esc(r.time.slice(11))}</td></tr>`; }).join("");
+  }
+  async function load() { try { data = await (await fetch("/api/catalog")).json(); render(); } catch (e) { $("finding").textContent = "Could not load the catalog."; } }
+  $("filters").addEventListener("click", (e) => { const k = e.target.dataset?.k; if (k) { filter = k; render(); } });
+  $("dl").addEventListener("click", () => { $("status").textContent = "building the dataset (encodes video, about 2 s per episode)..."; });
+  $("copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("code").textContent); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Copy failed"; } });
+  load(); setInterval(load, 5000);
+}
+</script>
+</body>
+</html>

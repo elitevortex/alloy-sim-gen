@@ -11,7 +11,7 @@ Robot policies trained on clean demos fail when the world changes. They have nev
 - **Policy:** `lerobot/act_aloha_sim_transfer_cube_human`, the pretrained ACT policy from LeRobot, unmodified. It runs live at 50 Hz on the robot's own camera image.
 - **Physics:** MuJoCo, the gym-aloha `AlohaTransferCube-v0` task with two ViperX arms. The task: pick up the cube with the right arm and hand it to the left arm.
 - **3D view:** Three.js draws the sim's own meshes at the sim's own poses every tick, 1:1. All physics and all data stay in the sim.
-- **Data:** breaks go to `data/breaks.jsonl` (seed, attack, step). Rescues go to `data/rescue_*.npz` (camera frames, joint state, action), in the policy's training format.
+- **Data:** every episode the game plays (clean runs, breaks, rescues) is recorded with camera frames, joint state, action and a per-frame intervention flag. See [Data for training teams](#data-for-training-teams).
 - **Fine-tune:** ACT trained on rescue frames mixed 50/50 with the original 50 human demos.
 
 ## What is mocked
@@ -22,7 +22,30 @@ Robot policies trained on clean demos fail when the world changes. They have nev
 
 ## Results
 
-RESULTS_PLACEHOLDER
+On 20 held-out breaks (seeds 5000+, policy alone, no magnet):
+
+| Policy | Tasks finished |
+|---|---|
+| Pretrained ACT (base) | 4 / 20 |
+| Fine-tuned on 16 rescues (7,874 frames) + human demos, 300 steps | 0 / 20 |
+
+The fine-tune made the policy worse. Training loss fell from 1.37 to 0.58, so the policy did learn to copy the rescues. But the rescue grasps depend on the magnet assist. The policy copied grasps that miss under real contact physics. The lesson: rescue data must be physically real. The next run trains only on rescue frames that do not depend on the magnet (approach and carry).
+
+## Data for training teams
+
+Open `http://localhost:8788/data` (also linked from the game). It shows every episode, the outcome counts, the stage where the policy fails, and a filterable table. **Download export (.zip)** builds:
+
+- `lerobot/gremlin_guardian/`: a LeRobot dataset (50 fps) with every episode. Features: `observation.images.top` (video), `observation.state`, `action`, `intervention` (1.0 where a guardian was in control), and a task string that names the outcome.
+- `catalog.jsonl`: one line per episode (outcome, seed, attacks, stage reached, first intervention frame).
+- `tests.jsonl`: every break as a replayable test. Score a checkpoint with `finetune/eval_breaks.py <ckpt> tests.jsonl`.
+- `README.md`: how to load and retrain (see `guardian/EXPORT_README.md`).
+
+```python
+from lerobot.datasets.lerobot_dataset import LeRobotDataset
+ds = LeRobotDataset("local/gremlin_guardian", root="lerobot/gremlin_guardian")
+```
+
+Raw episodes are written to `guardian/export/` (not committed).
 
 ## Run it
 

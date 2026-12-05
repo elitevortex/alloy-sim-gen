@@ -22,6 +22,8 @@ from lerobot.policies import make_pre_post_processors
 from lerobot.policies.act.modeling_act import ACTPolicy
 from PIL import Image
 
+import recorder
+
 HERE = Path(__file__).parent
 REPO = "lerobot/act_aloha_sim_transfer_cube_human"
 DATA = HERE / "data"
@@ -236,7 +238,7 @@ def save_rescue():
 def new_episode():
     game["episode"] += 1
     game["seed"] = int(np.random.randint(0, 100000))
-    game.update(step=0, mode="POLICY", attacks=[], rescued_by=None, rescue=[], drag=None, max=MAX_STEPS, snap=None, q_cmd=None, blend=None, magnet=None, rescue_done=False)
+    game.update(step=0, mode="POLICY", attacks=[], rescued_by=None, rescue=[], drag=None, max=MAX_STEPS, snap=None, q_cmd=None, blend=None, magnet=None, rescue_done=False, traj=[])
     game["guard"].update(xy=None, z=0.12, grip=GRIP_OPEN)
     obs, _ = env.reset(seed=game["seed"])
     global HOME_Q
@@ -319,6 +321,8 @@ async def sim_loop():
                 if a >= 1.0:
                     game["blend"] = None
         game["last_action"] = action
+        game["traj"].append((obs["pixels"]["top"], obs["agent_pos"].copy(), np.asarray(action, np.float32).copy(),
+                             game["mode"] == "GUARDIAN"))
         if game["drag"]:
             physics.named.data.qpos["red_box_joint"][:3] = [*game["drag"], 0.05]
             physics.named.data.qvel["red_box_joint"][:] = 0
@@ -350,6 +354,8 @@ async def sim_loop():
                     save_break(done_reason)
                 text, cls = ("RESCUE FAILED" if game["rescued_by"] else "BROKEN: saved as test case" if attacked
                              else "POLICY FAILED on its own"), "fail"
+            recorder.record(game["traj"], success=done_reason == "success", seed=game["seed"], attacks=game["attacks"],
+                            rescued_by=game["rescued_by"], stage=reward_best, reason=done_reason)
             await broadcast(json.dumps({"type": "result", "text": text, "cls": cls, "episode": game["episode"]}))
             obs, reward_best = new_episode(), 0
 
@@ -384,6 +390,26 @@ async def scene(_):
     return web.json_response(SCENE)
 
 
+async def data_page(_):
+    return web.FileResponse(HERE / "data.html")
+
+
+async def catalog_api(_):
+    rows = recorder.catalog()
+    return web.json_response({"rows": rows, "frames": sum(r["frames"] for r in rows),
+                              "intervention_frames": sum(r["intervention_frames"] for r in rows)})
+
+
+_export_lock = asyncio.Lock()
+
+
+async def export_zip(_):
+    import build_export
+    async with _export_lock:  # building encodes video; one build at a time, off the sim loop
+        path = await asyncio.to_thread(build_export.build)
+    return web.FileResponse(path, headers={"Content-Disposition": "attachment; filename=gremlin_guardian_export.zip"})
+
+
 async def index(_):
     return web.FileResponse(HERE / "index.html")
 
@@ -397,6 +423,9 @@ app = web.Application()
 app.router.add_get("/", index)
 app.router.add_get("/ws", socket_handler)
 app.router.add_get("/scene.json", scene)
+app.router.add_get("/data", data_page)
+app.router.add_get("/api/catalog", catalog_api)
+app.router.add_get("/export.zip", export_zip)
 app.router.add_get("/camera", lambda _: web.FileResponse(HERE / "camera.html"))
 app.on_startup.append(on_start)
 

@@ -39,3 +39,6 @@ data/
 *.pt
 *.pth
 *.safetensors
+
+# Gremlin & Guardian recorded episodes and builds
+gremlin-guardian/guardian/export/
